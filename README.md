@@ -7,7 +7,7 @@ A **free, open-source, zero-account, ad-free** touch-typing trainer, analytics w
 
 **Live Demo:** [https://bclarkcodes.github.io/keyflow-studio/](https://bclarkcodes.github.io/keyflow-studio/)
 
-![Keyflow Studio Preview](assets/preview.jpg)
+![Keyflow Studio — Free Open-Source Touch Typing Trainer and Analytics](assets/keyflow-studio-free-open-source-touch-typing-trainer-analytics.jpg)
 
 ## Quick Start
 
