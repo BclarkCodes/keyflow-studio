@@ -1,0 +1,19 @@
+# Secrets & local environment
+.env
+.env.*
+*.key
+*.pem
+*.token
+
+# Personal exports & browser captures
+*.har
+*stats*.json
+*snapshot*.json
+*history*.json
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+node_modules/
+__pycache__/
+*.pyc

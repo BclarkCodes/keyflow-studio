@@ -1,0 +1,2113 @@
+<!doctype html>
+<html lang="en" data-theme="slate">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keyflow Studio — Free Open-Source Touch Typing Trainer</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090d16'/%3E%3Crect x='10' y='18' width='44' height='28' rx='6' fill='%23192236' stroke='%2338efdd' stroke-width='3'/%3E%3Crect x='17' y='25' width='6' height='5' rx='1.5' fill='%2338efdd'/%3E%3Crect x='26' y='25' width='6' height='5' rx='1.5' fill='%2338efdd'/%3E%3Crect x='35' y='25' width='6' height='5' rx='1.5' fill='%23818cf8'/%3E%3Crect x='44' y='25' width='4' height='5' rx='1.5' fill='%23facc15'/%3E%3Crect x='20' y='34' width='24' height='5' rx='1.5' fill='%2394a3b8'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#070b14; --panel:rgba(15,23,42,.82); --panel2:rgba(9,13,22,.78); --border:rgba(148,163,184,.16);
+  --surface-hi:rgba(255,255,255,.065); --shadow:0 10px 30px rgba(0,0,0,.38);
+  --text:#f1f5f9; --muted:#94a3b8; --accent:#38efdd; --accent2:#818cf8; --gold:#facc15;
+  --good:#4ade80; --bad:#fb7185;
+  --key-top:#222d44; --key-bg:#192236; --key-edge:#080c15; --key-hi:rgba(255,255,255,.09);
+  --aura1:rgba(56,239,221,.08); --aura2:rgba(129,140,248,.07); --aura-flow:rgba(56,239,221,.16);
+  /* Finger zones */
+  --f-lp:#f472b6; --f-lr:#fb923c; --f-lm:#facc15; --f-li:#4ade80; --f-th:#94a3b8;
+  --f-ri:#38bdf8; --f-rm:#818cf8; --f-rr:#c084fc; --f-rp:#f87171;
+}
+html[data-theme="emerald"]{
+  --bg:#04120c; --panel:rgba(10,32,24,.84); --panel2:rgba(6,22,16,.8); --border:rgba(74,222,128,.2);
+  --surface-hi:rgba(134,239,172,.08); --shadow:0 10px 30px rgba(0,0,0,.42);
+  --text:#ecfdf5; --muted:#86efac; --accent:#4ade80; --accent2:#2dd4bf;
+  --key-top:#163d2d; --key-bg:#0f2e21; --key-edge:#030e09; --key-hi:rgba(167,243,208,.12);
+  --aura1:rgba(74,222,128,.1); --aura2:rgba(45,212,191,.07); --aura-flow:rgba(74,222,128,.2);
+}
+html[data-theme="paper"]{
+  --bg:#f2eadb; --panel:rgba(255,251,242,.92); --panel2:rgba(235,224,203,.82); --border:rgba(120,90,40,.22);
+  --surface-hi:rgba(255,255,255,.78); --shadow:0 8px 24px rgba(82,58,20,.1);
+  --text:#292018; --muted:#6b5b47; --accent:#b45309; --accent2:#7c3aed; --gold:#a16207;
+  --good:#15803d; --bad:#be123c;
+  --key-top:#fffdf7; --key-bg:#eae0cc; --key-edge:#bfae90; --key-hi:rgba(255,255,255,.85);
+  --aura1:rgba(180,83,9,.07); --aura2:rgba(124,58,237,.05); --aura-flow:rgba(180,83,9,.13);
+}
+html[data-theme="solar"]{
+  --bg:#001b22; --panel:rgba(0,43,54,.86); --panel2:rgba(0,30,38,.82); --border:rgba(147,161,161,.2);
+  --surface-hi:rgba(253,246,227,.06); --shadow:0 10px 30px rgba(0,0,0,.44);
+  --text:#fdf6e3; --muted:#93a1a1; --accent:#2aa198; --accent2:#268bd2; --gold:#b58900;
+  --good:#859900; --bad:#dc322f;
+  --key-top:#0d4452; --key-bg:#073642; --key-edge:#00161c; --key-hi:rgba(253,246,227,.09);
+  --aura1:rgba(42,161,152,.1); --aura2:rgba(38,139,210,.08); --aura-flow:rgba(42,161,152,.2);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;transition:background .25s,color .2s;position:relative;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:-10%;pointer-events:none;z-index:0;background:radial-gradient(56% 42% at 18% 12%,var(--aura1),transparent 65%),radial-gradient(50% 40% at 86% 84%,var(--aura2),transparent 65%);opacity:.9;transition:opacity .45s ease}
+body::after{content:"";position:fixed;inset:-10%;pointer-events:none;z-index:0;background:radial-gradient(46% 36% at 50% 42%,var(--aura-flow),transparent 70%);opacity:0;transition:opacity .6s ease}
+body[data-flow="on"]::after{opacity:1}
+.wrap{max-width:1440px;width:100%;margin:0 auto;padding:8px clamp(12px,1.8vw,22px) 10px;display:flex;flex-direction:column;gap:7px;position:relative;z-index:1}
+
+/* Top bar */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:1.08rem;letter-spacing:-.015em}
+.brand-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.badge-free{font-size:.63rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:rgba(74,222,128,.13);border:1px solid rgba(74,222,128,.38);color:var(--good)}
+.controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+button,select,.btn-link{background:var(--panel);border:1px solid var(--border);box-shadow:inset 0 1px 0 var(--surface-hi);color:var(--text);border-radius:8px;padding:6px 10px;font:600 12.5px/1 inherit;cursor:pointer;text-decoration:none;transition:border-color .14s,background .14s,transform .1s,box-shadow .14s;white-space:nowrap}
+button:hover,.btn-link:hover{border-color:var(--accent);box-shadow:inset 0 1px 0 var(--surface-hi),0 0 0 1px rgba(56,239,221,.15)}
+button:active{transform:translateY(1px)}
+button.active,button.primary{background:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent) 84%,#000));color:#061214;border-color:var(--accent);font-weight:800;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 30%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
+html[data-theme="paper"] button.primary,html[data-theme="paper"] button.active{color:#fff}
+
+/* Modes strip (single compact row on desktop) */
+.modes{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;align-items:center;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--border);box-shadow:inset 0 1px 0 var(--surface-hi),var(--shadow);border-radius:12px;padding:5px 8px;scrollbar-width:thin}
+.mode-btn{padding:5px 9px;border-radius:7px;font-size:11.5px;white-space:nowrap;flex-shrink:0;background:transparent;border-color:transparent;box-shadow:none;color:var(--muted)}
+.mode-btn:hover{color:var(--text);background:var(--surface-hi);border-color:var(--border);box-shadow:none}
+.mode-btn.active{color:#061214;border-color:var(--accent)}
+html[data-theme="paper"] .mode-btn.active{color:#fff}
+.spacer{flex:1;min-width:4px}
+.toggle-lbl{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);cursor:pointer;user-select:none;white-space:nowrap;flex-shrink:0}
+.toggle-lbl input{accent-color:var(--accent)}
+
+/* HUD */
+.hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stat{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--border);box-shadow:inset 0 1px 0 var(--surface-hi),var(--shadow);border-radius:12px;padding:7px 12px;min-width:0;position:relative;overflow:hidden}
+.stat .lbl{font-size:9.8px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:800;display:flex;align-items:center;gap:5px}
+.stat-dot{width:6px;height:6px;border-radius:50%;display:inline-block;flex-shrink:0}
+.stat .val{font-size:clamp(1.18rem,1.6vw,1.46rem);font-weight:900;font-variant-numeric:tabular-nums;margin-top:2px;line-height:1.12;display:flex;align-items:center;gap:7px;flex-wrap:wrap;letter-spacing:-.02em}
+.stat .val.paused{color:var(--gold)!important}
+.pause-pill{font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:rgba(250,204,21,.16);border:1px solid rgba(250,204,21,.5);color:var(--gold);animation:pausePulse 1.8s ease-in-out infinite}
+@keyframes pausePulse{0%,100%{opacity:1}50%{opacity:.55}}
+.stat .sub{font-size:10.5px;color:var(--muted);line-height:1.25}
+.stat .sub.paused-sub{color:var(--gold);font-weight:700}
+.goal-track{height:6px;background:var(--panel2);border-radius:999px;overflow:hidden;margin-top:4px;border:1px solid rgba(255,255,255,.04)}
+#hudGoalBar{height:100%;width:0%;background:linear-gradient(90deg,var(--gold),var(--good));transition:width .25s ease;border-radius:999px}
+#hudGoalBar.goal-done{background:linear-gradient(90deg,var(--good),var(--accent),var(--good));background-size:200% 100%;animation:goalShimmer 2.4s linear infinite}
+@keyframes goalShimmer{0%{background-position:0% 0%}100%{background-position:200% 0%}}
+
+/* Dedicated Problem Keys diagnostic heat bar */
+.prob-panel{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--border);border-left:3.5px solid var(--bad);box-shadow:inset 0 1px 0 var(--surface-hi),var(--shadow);border-radius:12px;padding:6px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.prob-info{display:flex;flex-direction:column;gap:1px;min-width:155px}
+.prob-title{font-size:11px;text-transform:uppercase;letter-spacing:.09em;font-weight:900;color:var(--text);display:flex;align-items:center;gap:5px}
+.prob-sub{font-size:10.5px;color:var(--muted)}
+.prob-strip{display:flex;gap:7px;flex-wrap:wrap;align-items:center;flex:1}
+.pk-card{display:inline-flex;align-items:center;gap:7px;background:rgba(251,113,133,.1);border:1px solid rgba(251,113,133,.36);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);border-radius:9px;padding:3px 9px 4px;font-weight:800;color:var(--text);cursor:pointer;transition:transform .12s,border-color .15s,background .15s,box-shadow .15s}
+.pk-card:hover{transform:translateY(-1px);border-color:var(--bad);background:rgba(251,113,133,.2);box-shadow:0 4px 14px rgba(251,113,133,.22)}
+.pk-card.warn{background:rgba(250,204,21,.09);border-color:rgba(250,204,21,.36)}
+.pk-card.warn:hover{border-color:var(--gold);background:rgba(250,204,21,.18);box-shadow:0 4px 14px rgba(250,204,21,.18)}
+.pk-card.ok{background:rgba(56,239,221,.08);border-color:rgba(56,239,221,.34)}
+.pk-card.ok:hover{border-color:var(--accent);box-shadow:0 4px 14px rgba(56,239,221,.16)}
+.pk-key{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 5px;border-radius:5px;background:linear-gradient(180deg,var(--key-top),var(--key-bg));border:1px solid var(--border);border-bottom:2.5px solid var(--key-edge);box-shadow:inset 0 1px 0 var(--key-hi);font-family:"SF Mono",ui-monospace,monospace;font-size:12.5px;font-weight:900;color:var(--text)}
+.pk-meta{display:flex;flex-direction:column;line-height:1.05;min-width:44px}
+.pk-top{display:flex;align-items:baseline;gap:4px}
+.pk-rate{font-size:11.5px;font-weight:900;color:var(--bad);font-variant-numeric:tabular-nums}
+.pk-card.warn .pk-rate{color:var(--gold)}
+.pk-card.ok .pk-rate{color:var(--accent)}
+.pk-lbl{font-size:8.2px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.pk-bar{height:3px;width:100%;border-radius:999px;background:rgba(148,163,184,.2);margin-top:3px;overflow:hidden}
+.pk-bar i{display:block;height:100%;width:100%;transform-origin:left center;background:var(--bad);border-radius:999px}
+.pk-card.warn .pk-bar i{background:var(--gold)}
+.pk-card.ok .pk-bar i{background:var(--accent)}
+.pk-chip{font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;background:rgba(251,113,133,.16);border:1px solid rgba(251,113,133,.45);color:var(--bad)}
+.btn-drill-prob{white-space:nowrap;padding:6px 12px;border-radius:8px;font-weight:800;font-size:11.5px}
+
+/* Typing Arena + Smooth Gliding Caret */
+.arena{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--border);box-shadow:inset 0 1px 0 var(--surface-hi),var(--shadow);border-radius:14px;padding:10px 18px;position:relative;cursor:text;transition:border-color .18s,box-shadow .2s}
+.arena.focused{border-color:color-mix(in srgb,var(--accent) 55%,var(--border));box-shadow:inset 0 1px 0 var(--surface-hi),0 0 0 2px color-mix(in srgb,var(--accent) 16%,transparent),var(--shadow)}
+.arena-hint{font-size:11.5px;color:var(--muted);margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.arena-cues{display:flex;align-items:center;gap:7px}
+.streak-pill{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(250,204,21,.13);border:1px solid rgba(250,204,21,.4);color:var(--gold);opacity:0;transform:scale(.9);transition:opacity .2s,transform .2s;pointer-events:none}
+.streak-pill.on{opacity:1;transform:scale(1)}
+.streak-pill.hot{background:rgba(74,222,128,.16);border-color:rgba(74,222,128,.45);color:var(--good)}
+.finger-cue{font-weight:800;color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,transparent);border:1px solid color-mix(in srgb,var(--accent) 34%,transparent);padding:2px 9px;border-radius:999px;font-size:11.5px}
+.text-viewport{position:relative;min-height:60px;max-height:92px;overflow:hidden}
+.text-box{font-family:"SF Mono","JetBrains Mono","Fira Code",ui-monospace,Menlo,monospace;font-size:clamp(1.05rem,1.38vw,1.34rem);line-height:1.45;letter-spacing:.012em;white-space:pre-wrap;word-break:break-word;user-select:none;position:relative}
+.ch{position:relative;border-radius:3px;transition:color .09s,background .09s}
+.ch.ok{color:color-mix(in srgb,var(--good) 76%,var(--muted));opacity:.84}
+.ch.bad{color:#fff;background:var(--bad);text-decoration:underline;box-shadow:0 0 8px rgba(251,113,133,.35)}
+.ch.cur{color:var(--text);font-weight:600}
+.ch.todo{color:var(--muted)}
+.ch.space-bad{background:var(--bad)}
+.gliding-caret{position:absolute;top:0;left:0;width:3px;height:1.25em;border-radius:2px;background:var(--accent);box-shadow:0 0 12px var(--accent),0 0 4px var(--accent);pointer-events:none;z-index:3;transform:translate3d(0,0,0);transition:transform 95ms cubic-bezier(.22,1,.36,1),opacity .18s;opacity:0}
+.gliding-caret.visible{opacity:1}
+.gliding-caret.idle{animation:caretBlink 1.05s ease-in-out infinite}
+@keyframes caretBlink{0%,100%{opacity:1}50%{opacity:.28}}
+#hiddenInput{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+.prog-track{height:4px;background:var(--panel2);border-radius:999px;overflow:hidden;margin-top:8px}
+.prog-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .12s ease-out;box-shadow:0 0 8px color-mix(in srgb,var(--accent) 45%,transparent)}
+
+/* Sculpted 3D PBT Keyboard + Refined Anatomical Hand Overlay */
+.rig{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--border);box-shadow:inset 0 1px 0 var(--surface-hi),var(--shadow);border-radius:14px;padding:10px clamp(10px,1.5vw,20px) 10px;position:relative;overflow:hidden}
+.kbd-stage{position:relative;max-width:1280px;width:100%;margin:0 auto}
+.kbd{display:flex;flex-direction:column;gap:clamp(4px,0.5vh,7px);width:100%;position:relative;z-index:2}
+.krow{display:flex;gap:clamp(4px,0.5vw,8px);justify-content:center;width:100%}
+.key{height:clamp(34px,min(4.4vw,6.1vh),60px);min-width:0;flex:1;max-width:none;background:linear-gradient(180deg,var(--key-top) 0%,var(--key-bg) 72%,color-mix(in srgb,var(--key-bg) 82%,#000) 100%);border:1px solid var(--border);border-bottom:3.5px solid var(--key-edge);box-shadow:inset 0 1px 0 var(--key-hi),0 2px 5px rgba(0,0,0,.28);border-radius:clamp(6px,0.7vw,10px);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:clamp(12px,min(1.25vw,2vh),18px);position:relative;z-index:2;transition:transform 70ms cubic-bezier(.22,1,.36,1),box-shadow 90ms,background 90ms,border-color 90ms}
+.key small{font-size:clamp(8px,min(0.75vw,1.25vh),11px);opacity:.6;line-height:1;margin-bottom:1px;font-weight:600}
+.key.w15{flex:1.5;max-width:none}.key.w18{flex:1.8;max-width:none}.key.w22{flex:2.2;max-width:none}.key.space{flex:6.2;max-width:none}
+.key[data-f]{border-top:2px solid color-mix(in srgb,var(--zc,var(--border)) 78%,transparent)}
+.key.bump::after{content:"";position:absolute;bottom:5px;width:15px;height:2.5px;border-radius:2px;background:var(--text);opacity:.5;box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.key.has-heat-high::before,.key.has-heat-mid::before{content:"";position:absolute;top:4px;right:5px;width:5px;height:5px;border-radius:50%;pointer-events:none}
+.key.has-heat-high::before{background:var(--bad);box-shadow:0 0 6px var(--bad)}
+.key.has-heat-mid::before{background:var(--gold);box-shadow:0 0 5px var(--gold)}
+.key.prob-hover{border-color:var(--bad)!important;box-shadow:0 0 0 2px rgba(251,113,133,.55),0 0 18px rgba(251,113,133,.5)!important;transform:translateY(-2px);z-index:3}
+.key.target{background:linear-gradient(180deg,rgba(125,185,255,.62),rgba(59,130,246,.46))!important;color:#fff!important;transform:translateY(-1px);box-shadow:0 0 20px rgba(96,165,250,.6),inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 1.5px #bfdbfe;border-color:#bfdbfe}
+html[data-theme="paper"] .key.target{background:linear-gradient(180deg,rgba(59,130,246,.38),rgba(37,99,235,.26))!important;color:#0f172a!important;border-color:#2563eb;box-shadow:0 0 14px rgba(37,99,235,.32),inset 0 0 0 1.5px #60a5fa}
+.key.shift-target{background:linear-gradient(180deg,rgba(125,185,255,.5),rgba(59,130,246,.34))!important;color:#fff!important;box-shadow:0 0 16px rgba(96,165,250,.48),inset 0 0 0 1px #93c5fd}
+.key.pressed{transform:translateY(2.5px)!important;border-bottom-width:1px!important;box-shadow:inset 0 2px 5px rgba(0,0,0,.35)!important}
+.key.hit-flash{background:linear-gradient(180deg,rgba(56,239,221,.52),rgba(74,222,128,.36))!important;box-shadow:0 0 18px rgba(56,239,221,.6)!important;border-color:var(--accent)!important}
+.key.wrong{background:linear-gradient(180deg,#fb7185,#e11d48)!important;color:#fff!important;border-color:#fda4af!important;animation:kShake .18s}
+@keyframes kShake{0%,100%{transform:translateX(0)}33%{transform:translateX(-3px)}66%{transform:translateX(3px)}}
+
+/* Anatomical light-gray translucent hand silhouettes overlaid right on top of the keys */
+.hands-wrap{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:visible;transition:opacity .2s}
+.hands-wrap.hidden{opacity:0;visibility:hidden}
+#handsOverlay{width:100%;height:100%;overflow:visible;display:block}
+.h-hand-group{opacity:.36;filter:drop-shadow(0 2px 7px rgba(0,0,0,.34))}
+.h-palm{fill:url(#handGrayGrad);stroke:rgba(255,255,255,.16);stroke-width:.8}
+.h-finger{fill:url(#handGrayGrad);stroke:rgba(255,255,255,.15);stroke-width:.75;transition:fill .12s,opacity .12s}
+.h-finger.active{fill:url(#handActiveGrad);stroke:#e0f2fe;stroke-width:1.25}
+.h-nail{fill:rgba(255,255,255,.22);stroke:none;pointer-events:none}
+.h-nail.active{fill:rgba(240,249,255,.52)}
+.h-knuckle{fill:none;stroke:rgba(255,255,255,.16);stroke-width:1.1;stroke-linecap:round;pointer-events:none}
+html[data-theme="paper"] .h-hand-group{opacity:.42;filter:drop-shadow(0 2px 4px rgba(70,50,20,.14))}
+html[data-theme="paper"] .h-palm,html[data-theme="paper"] .h-finger{stroke:rgba(51,65,85,.18)}
+html[data-theme="paper"] .h-finger.active{fill:url(#handActiveGrad);stroke:#dbeafe}
+.hand-legend{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);margin-top:clamp(30px,4vh,50px);position:relative;z-index:5}
+.leg-dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:middle}
+
+/* Custom text modal & Formal Certificate Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(4,8,16,.78);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:100;padding:12px 18px;overflow-y:auto}
+.modal-bg.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:22px;width:min(620px,96vw);box-shadow:0 24px 60px rgba(0,0,0,.5);margin:auto}
+.modal.cert-modal{width:min(860px,96vw);padding:14px 18px;background:rgba(15,23,42,.95);border:1px solid rgba(212,175,55,.35)}
+.modal h2{margin:0 0 8px;font-size:1.35rem}
+.modal textarea{width:100%;background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px;font:14px/1.5 ui-monospace,monospace;min-height:110px}
+.cert-status-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.cert-status-bar h2{margin:0;font-size:1rem;color:var(--text);font-weight:800}
+.cert-status-sub{font-size:11.5px;color:var(--muted)}
+
+/* Printable Formal Certificate */
+.cert-frame{position:relative;background:radial-gradient(ellipse at 50% 35%,#fffdf7 0%,#faf3e0 68%,#f1e5c6 100%);color:#1e293b;padding:12px;border-radius:4px;box-shadow:0 20px 55px rgba(0,0,0,.55),inset 0 0 0 1px rgba(180,140,40,.35);font-family:Georgia,"Palatino Linotype","Book Antiqua",Palatino,"Times New Roman",serif;overflow:hidden}
+.cert-outer{position:relative;border:3px solid #9a7420;padding:5px}
+.cert-inner{position:relative;border:1.5px solid #c59b38;padding:20px 34px 16px;text-align:center;background:repeating-linear-gradient(45deg,rgba(197,155,56,.024) 0 2px,transparent 2px 12px),repeating-linear-gradient(-45deg,rgba(27,42,74,.014) 0 2px,transparent 2px 16px)}
+.cert-inner::before{content:"";position:absolute;inset:8px;border:1px dashed rgba(184,144,46,.32);pointer-events:none}
+.cert-corner{position:absolute;width:44px;height:44px;pointer-events:none;opacity:.92}
+.cert-corner.tl{top:6px;left:6px}
+.cert-corner.tr{top:6px;right:6px;transform:scaleX(-1)}
+.cert-corner.bl{bottom:6px;left:6px;transform:scaleY(-1)}
+.cert-corner.br{bottom:6px;right:6px;transform:scale(-1,-1)}
+.cert-watermark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:.045}
+.cert-watermark svg{width:290px;height:290px}
+.cert-kicker{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:10.5px;font-weight:800;letter-spacing:.28em;text-transform:uppercase;color:#8c6a1f;margin-bottom:6px}
+.cert-heading{font-size:clamp(1.75rem,3.6vw,2.55rem);font-weight:700;letter-spacing:.04em;color:#1b2a4a;margin:0;line-height:1.12}
+.cert-subhead{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:11px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:#9a7420;margin:6px 0 0}
+.cert-rule{display:flex;align-items:center;justify-content:center;gap:12px;margin:9px auto 11px;max-width:340px}
+.cert-rule span{flex:1;height:1px;background:linear-gradient(90deg,transparent,#b8902e,transparent)}
+.cert-rule i{display:inline-block;width:7px;height:7px;transform:rotate(45deg);background:#b8902e}
+.cert-presented{font-style:italic;font-size:14px;color:#475569;margin:0}
+.cert-name{font-size:clamp(1.85rem,3.6vw,2.6rem);font-style:italic;font-weight:700;color:#14213d;margin:4px auto 3px;padding:0 18px 4px;border-bottom:1.5px solid #c59b38;display:inline-block;min-width:260px;line-height:1.1;outline:none;border-radius:3px}
+.cert-name:hover,.cert-name:focus{background:rgba(197,155,56,.1)}
+.cert-body{font-size:13.2px;line-height:1.5;color:#334155;max-width:590px;margin:8px auto 11px}
+.cert-body strong{color:#1b2a4a;font-weight:700}
+.cert-stats{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:8px auto 12px;max-width:600px}
+.cert-stat{flex:1;min-width:128px;background:rgba(255,255,255,.72);border:1px solid #d4b86a;border-top:3px solid #1b2a4a;border-radius:4px;padding:7px 12px;text-align:center}
+.cert-stat b{display:block;font-size:1.5rem;font-weight:700;color:#1b2a4a;line-height:1.12;font-variant-numeric:tabular-nums}
+.cert-stat span{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:9px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#8c6a1f}
+.cert-badge-line{display:inline-block;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;padding:3px 12px;border-radius:999px;background:rgba(27,42,74,.08);border:1px solid #b8902e;color:#7a5a12;margin-bottom:8px}
+.cert-badge-line.passed{background:rgba(21,128,61,.1);border-color:#15803d;color:#166534}
+.cert-footer{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:18px;margin-top:4px;padding-top:2px;position:relative;z-index:2}
+.cert-sig{text-align:center}
+.cert-sig-script{font-family:"Snell Roundhand","Zapfino","Brush Script MT",Georgia,serif;font-style:italic;font-size:19px;color:#1b2a4a;line-height:1.1;min-height:22px}
+.cert-sig-line{border-top:1px solid #8c6a1f;margin-top:3px;padding-top:4px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:9px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#475569}
+.cert-seal{width:82px;height:94px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 3px 5px rgba(120,88,18,.28))}
+.cert-seal svg{width:82px;height:94px}
+.cert-meta{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:6px;border-top:1px dashed rgba(154,116,32,.35);font-family:"SF Mono",ui-monospace,monospace;font-size:9px;letter-spacing:.08em;color:#64748b;text-transform:uppercase}
+
+.cert-extras{margin-top:10px;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:8px 12px}
+.cert-extras-lbl{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+canvas#spark{width:100%;height:50px;background:rgba(9,13,22,.5);border:1px solid var(--border);border-radius:6px;display:block}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;justify-content:flex-end}
+
+/* ───── Typing Analytics Modal ───── */
+.modal.an-modal{width:min(1080px,96vw);max-height:calc(100vh - 28px);overflow-y:auto;padding:18px 20px;background:var(--panel);border:1px solid color-mix(in srgb,var(--accent) 32%,var(--border));box-shadow:0 28px 70px rgba(0,0,0,.6)}
+.an-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.an-head h2{margin:0;font-size:1.2rem;display:flex;align-items:center;gap:8px}
+.an-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.an-kpi{background:var(--panel2);border:1px solid var(--border);box-shadow:inset 0 1px 0 var(--surface-hi);border-radius:11px;padding:9px 12px}
+.an-kpi .k-lbl{font-size:9.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:800}
+.an-kpi .k-val{font-size:1.38rem;font-weight:900;font-variant-numeric:tabular-nums;margin-top:2px;line-height:1.1}
+.an-kpi .k-sub{font-size:10.5px;color:var(--muted);margin-top:2px}
+.an-diag{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,var(--panel2)),var(--panel2));border:1px solid color-mix(in srgb,var(--accent) 35%,var(--border));border-radius:11px;padding:10px 14px;margin-bottom:12px}
+.an-diag b{font-size:12.5px;color:var(--accent);display:block;margin-bottom:2px}
+.an-diag span{font-size:12px;color:var(--text)}
+.an-card{background:var(--panel2);border:1px solid var(--border);box-shadow:inset 0 1px 0 var(--surface-hi);border-radius:12px;padding:12px 14px;margin-bottom:12px;position:relative}
+.an-card-title{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.an-grid-2{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin-bottom:12px}
+.an-chart-wrap{position:relative;width:100%}
+canvas#anTrendCanvas{width:100%;height:190px;display:block;border-radius:8px}
+.an-tip{position:absolute;pointer-events:none;background:rgba(7,11,20,.94);color:#f1f5f9;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);border-radius:8px;padding:6px 9px;font-size:11px;line-height:1.35;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.45);display:none;z-index:5}
+.an-kbd-map{display:flex;flex-direction:column;gap:5px}
+.an-kbd-row{display:flex;gap:5px;justify-content:center}
+.an-kcell{width:46px;height:46px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.12);font-weight:900;font-size:13px;cursor:default;transition:transform .1s}
+.an-kcell:hover{transform:translateY(-2px) scale(1.06);z-index:2}
+.an-kcell small{font-size:9px;font-weight:700;opacity:.88;font-variant-numeric:tabular-nums}
+.an-hand-bar{display:flex;height:14px;border-radius:999px;overflow:hidden;border:1px solid var(--border);margin:6px 0 12px}
+.an-hand-l{background:linear-gradient(90deg,#fb7185,#f59e0b);height:100%}
+.an-hand-r{background:linear-gradient(90deg,#38bdf8,#4ade80);height:100%}
+.an-frow{display:grid;grid-template-columns:68px 1fr 48px;align-items:center;gap:8px;margin-bottom:5px;font-size:11.5px}
+.an-ftrack{height:8px;border-radius:999px;background:rgba(148,163,184,.16);overflow:hidden}
+.an-fbar{height:100%;border-radius:999px;transform-origin:left center}
+.an-cal{display:grid;grid-template-columns:repeat(13,1fr);gap:4px}
+.an-cal-col{display:flex;flex-direction:column;gap:4px}
+.an-day{aspect-ratio:1;min-width:10px;border-radius:3px;background:rgba(148,163,184,.14);border:1px solid rgba(255,255,255,.04)}
+.an-day.a1{background:color-mix(in srgb,var(--accent) 42%,transparent);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+.an-day.a2{background:color-mix(in srgb,var(--good) 75%,transparent);border-color:var(--good)}
+.an-table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.an-table th,.an-table td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:left}
+.an-table th{font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.an-rec-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.an-rec-card{display:flex;flex-direction:column;gap:7px;background:linear-gradient(155deg,rgba(255,255,255,.04),var(--panel2));border:1px solid var(--border);box-shadow:inset 0 1px 0 var(--surface-hi);border-radius:11px;padding:11px 13px;position:relative;overflow:hidden}
+.an-rec-card.r1{border-color:rgba(250,204,21,.55);background:linear-gradient(155deg,rgba(250,204,21,.1),var(--panel2))}
+.an-rec-card.r2{border-color:rgba(203,213,225,.42);background:linear-gradient(155deg,rgba(203,213,225,.08),var(--panel2))}
+.an-rec-card.r3{border-color:rgba(251,146,60,.45);background:linear-gradient(155deg,rgba(251,146,60,.08),var(--panel2))}
+.an-rec-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.an-rec-rank{font-size:10.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:rgba(250,204,21,.18);color:var(--gold)}
+.an-rec-card.r2 .an-rec-rank{background:rgba(203,213,225,.18);color:#e2e8f0}
+.an-rec-card.r3 .an-rec-rank{background:rgba(251,146,60,.18);color:#fdba74}
+.an-rec-date{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.an-rec-score{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.an-rec-wpm{font-size:1.55rem;font-weight:900;color:var(--text);letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+.an-rec-wpm small{font-size:.7rem;font-weight:800;color:var(--muted);letter-spacing:.06em;margin-left:2px}
+.an-rec-acc{font-size:.9rem;font-weight:800;color:var(--good);font-variant-numeric:tabular-nums}
+.an-rec-meta{font-size:10.5px;color:var(--muted);font-family:"SF Mono",ui-monospace,monospace;letter-spacing:.02em}
+.an-rec-btn{width:100%;padding:6px 10px;font-size:11.5px;font-weight:800;border-radius:8px;margin-top:2px;background:rgba(250,204,21,.14);border:1px solid rgba(250,204,21,.45);color:var(--gold)}
+.an-rec-btn:hover{background:rgba(250,204,21,.25);border-color:var(--gold)}
+.an-rec-card.r2 .an-rec-btn{background:rgba(148,163,184,.16);border-color:rgba(203,213,225,.42);color:#e2e8f0}
+.an-rec-card.r3 .an-rec-btn{background:rgba(251,146,60,.14);border-color:rgba(251,146,60,.42);color:#fdba74}
+@media(max-width:860px){.an-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.an-grid-2{grid-template-columns:1fr}.an-rec-grid{grid-template-columns:1fr}.an-kcell{width:34px;height:38px;font-size:11px}}
+@media print{#analyticsModal{display:none!important}}
+
+@media(max-width:720px){
+  .cert-inner{padding:20px 16px 18px}
+  .cert-footer{grid-template-columns:1fr;gap:14px}
+  .cert-seal{margin:0 auto;order:-1}
+  .cert-meta{flex-direction:column;gap:4px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0.01ms!important}
+}
+@media print{
+  @page{size:landscape;margin:0.35in}
+  html,body{background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .wrap,.topbar,.modes,.hud,.prob-panel,.rig,.arena,#customModal,.cert-status-bar,.cert-extras,.btn-row{display:none!important}
+  .modal-bg{position:static!important;display:block!important;background:#fff!important;padding:0!important;backdrop-filter:none!important}
+  .modal.cert-modal{width:100%!important;max-width:none!important;padding:0!important;border:none!important;background:transparent!important;box-shadow:none!important}
+  .cert-frame{box-shadow:none!important;border-radius:0!important;width:100%!important;page-break-inside:avoid}
+  .cert-inner{padding:36px 52px 30px!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span>Keyflow Studio</span>
+      <span class="badge-free">Open Source · Free · Local-Only</span>
+    </div>
+    <div class="controls">
+      <select id="themeSel" title="Theme">
+        <option value="slate">Midnight Slate</option>
+        <option value="emerald">Emerald Terminal</option>
+        <option value="paper">Amber Paper</option>
+        <option value="solar">Solar Dark</option>
+      </select>
+      <select id="soundSel" title="Keyboard sound">
+        <option value="thock">Sound: Thock</option>
+        <option value="clicky">Sound: Clicky</option>
+        <option value="soft">Sound: Soft</option>
+        <option value="off">Sound: Off</option>
+      </select>
+      <button id="btnAnalytics" title="Open Typing Analytics (WPM chart, key heatmap, finger breakdown)">📊 Analytics</button>
+      <button id="btnHands" class="active" title="Toggle finger position silhouettes">✋ Hands</button>
+      <button id="btnFullscreen" title="Distraction-free fullscreen">⛶ Focus</button>
+      <a class="btn-link" href="#analytics" id="btnTopReset" title="Clear or manage local data">Privacy: Local-Only</a>
+    </div>
+  </div>
+
+  <div class="modes">
+    <button class="mode-btn active" data-mode="problem">🎯 Problem Keys</button>
+    <button class="mode-btn" data-mode="t60">1 Min</button>
+    <button class="mode-btn" data-mode="t180">3 Min</button>
+    <button class="mode-btn" data-mode="t300">5 Min</button>
+    <button class="mode-btn" data-mode="code">SQL/Py</button>
+    <button class="mode-btn" data-mode="web">HTML/JS</button>
+    <button class="mode-btn" data-mode="ailit">AI Lit.</button>
+    <button class="mode-btn" data-mode="prompt">Prompt</button>
+    <button class="mode-btn" data-mode="falling">🎮 Falling</button>
+    <button class="mode-btn" data-mode="jump">🦘 Jump</button>
+    <button class="mode-btn" data-mode="custom">Custom</button>
+    <span class="spacer"></span>
+    <label class="toggle-lbl" title="Custom speed & accuracy target">Target:
+      <input id="benchWpm" type="number" min="10" max="150" value="40" style="width:40px;padding:2px 3px;border-radius:5px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:11px;text-align:center;">wpm
+      <input id="benchAcc" type="number" min="70" max="100" value="96" style="width:40px;padding:2px 3px;border-radius:5px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:11px;text-align:center;">%
+    </label>
+    <label class="toggle-lbl"><input type="checkbox" id="chkStrict"> Strict</label>
+    <button id="btnCertPreview" title="Preview your printable Certificate of Achievement" style="padding:5px 8px;font-size:11.5px;">🏅 Cert</button>
+    <button id="btnExport" title="Unlimited history JSON export" style="padding:5px 8px;font-size:11.5px;">⬇ Export</button>
+    <button id="btnRestart" title="Restart drill" style="padding:5px 8px;font-size:11.5px;">↻ New</button>
+  </div>
+
+  <div class="hud">
+    <div class="stat"><div class="lbl"><i class="stat-dot" style="background:var(--accent)"></i>Live WPM</div><div class="val" id="hudWpm" style="color:var(--accent)">0</div><div class="sub" id="hudPace">Start typing to begin</div></div>
+    <div class="stat"><div class="lbl"><i class="stat-dot" style="background:var(--good)"></i>Accuracy</div><div class="val" id="hudAcc" style="color:var(--good)">100%</div><div class="sub" id="hudErr">0 errors</div></div>
+    <div class="stat"><div class="lbl"><i class="stat-dot" style="background:var(--accent2)"></i>Time / Progress</div><div class="val" id="hudTime">0:00</div><div class="sub" id="hudProg">0 / 0 chars</div></div>
+    <div class="stat">
+      <div class="lbl" style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <span style="display:inline-flex;align-items:center;gap:5px;"><i class="stat-dot" style="background:var(--gold)"></i>Daily Goal</span>
+        <span style="display:inline-flex;align-items:center;gap:3px;font-size:10px;text-transform:none;">
+          <input id="goalInput" type="number" min="1" max="180" value="15" aria-label="Daily goal minutes" style="width:44px;padding:1px 4px;border-radius:5px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-weight:700;font-size:10.5px;text-align:center;">m
+        </span>
+      </div>
+      <div class="val" id="hudGoal" style="color:var(--gold);font-size:clamp(1.1rem,1.45vw,1.32rem);">0:00 / 15:00</div>
+      <div class="goal-track"><div id="hudGoalBar"></div></div>
+    </div>
+  </div>
+
+  <section class="prob-panel" id="probPanel" aria-label="Problem Keys">
+    <div class="prob-info">
+      <div class="prob-title">🎯 Problem Keys</div>
+      <div class="prob-sub">Highest error rates from your history</div>
+    </div>
+    <div class="prob-strip" id="hudProb"><span class="sub">Loading…</span></div>
+    <button class="primary btn-drill-prob" id="btnDrillProblem" type="button">Drill These Keys</button>
+  </section>
+
+  <div class="arena" id="arena">
+    <div class="arena-hint">
+      <span id="drillTitle">Click here &amp; start typing — 100% local in your browser, zero accounts</span>
+      <span class="arena-cues">
+        <span class="streak-pill" id="streakPill">🔥 0 clean</span>
+        <span class="finger-cue" id="fingerCue">Next finger: —</span>
+      </span>
+    </div>
+    <div class="text-viewport" id="textViewport">
+      <div class="text-box" id="textBox"></div>
+      <div class="gliding-caret" id="glidingCaret" aria-hidden="true"></div>
+    </div>
+    <canvas id="gameCanvas" width="960" height="220" style="display:none;width:100%;height:220px;background:var(--panel2);border:1px solid var(--border);border-radius:12px;"></canvas>
+    <textarea id="freeWrite" placeholder="Write your response aloud first, then type freely — tracks WPM, words &amp; time. Click 'Finish &amp; Save' when done." style="display:none;width:100%;height:78px;min-height:68px;max-height:92px;resize:none;background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:9px 12px;font:14px/1.45 inherit;"></textarea>
+    <div id="freeWriteBar" style="display:none;margin-top:6px;justify-content:flex-end;gap:8px;"><button class="primary" id="btnFinishFree" style="padding:5px 12px;font-size:12px;">✓ Finish &amp; Save Prompt</button></div>
+    <input id="hiddenInput" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Typing input">
+    <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+  </div>
+
+  <div class="rig">
+    <div class="kbd-stage" id="kbdStage">
+      <div class="kbd" id="kbd"></div>
+      <!-- Translucent light-gray anatomical hand silhouettes overlaid directly on the keys -->
+      <div class="hands-wrap" id="handsWrap" aria-hidden="true">
+        <svg id="handsOverlay" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </div>
+
+    <div class="hand-legend">
+      <span><i class="leg-dot" style="background:var(--f-lp)"></i>L Pinky</span>
+      <span><i class="leg-dot" style="background:var(--f-lr)"></i>L Ring</span>
+      <span><i class="leg-dot" style="background:var(--f-lm)"></i>L Middle</span>
+      <span><i class="leg-dot" style="background:var(--f-li)"></i>L Index</span>
+      <span><i class="leg-dot" style="background:var(--f-th)"></i>Thumb</span>
+      <span><i class="leg-dot" style="background:var(--f-ri)"></i>R Index</span>
+      <span><i class="leg-dot" style="background:var(--f-rm)"></i>R Middle</span>
+      <span><i class="leg-dot" style="background:var(--f-rr)"></i>R Ring</span>
+      <span><i class="leg-dot" style="background:var(--f-rp)"></i>R Pinky</span>
+    </div>
+  </div>
+</div>
+
+<!-- Custom Text Modal -->
+<div class="modal-bg" id="customModal">
+  <div class="modal">
+    <h2>Paste Custom Practice Text</h2>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 10px">Paste lecture notes, SQL queries, Python code, or interview answers to practice locally.</p>
+    <textarea id="customArea" placeholder="Paste any text here..."></textarea>
+    <div class="btn-row">
+      <button id="btnCustomCancel">Cancel</button>
+      <button class="primary" id="btnCustomStart">Start Practicing</button>
+    </div>
+  </div>
+</div>
+
+<!-- Typing Analytics Modal -->
+<div class="modal-bg" id="analyticsModal" aria-label="Typing Analytics">
+  <div class="modal an-modal">
+    <div class="an-head">
+      <div>
+        <h2>📊 Typing Analytics</h2>
+        <div id="anMeta" style="font-size:11.5px;color:var(--muted);margin-top:2px;">100% client-side telemetry stored only in your browser (localStorage)</div>
+      </div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;">
+        <button id="btnAnSample" type="button" title="Preview charts with synthetic sample stats">✦ Sample Data</button><label style="display:inline-flex;align-items:center;cursor:pointer;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font:600 12.5px/1 inherit;" title="Import previously exported JSON">⬆ Import<input id="anImportFile" type="file" accept="application/json" style="display:none;"></label><button id="btnAnClear" type="button" title="Wipe all local typing history">🗑 Clear</button><button id="btnAnExport" type="button">⬇ Export</button>
+        <button id="btnAnRefresh" type="button">↻ Refresh</button>
+        <button id="btnAnClose" type="button" class="primary">Close</button>
+      </div>
+    </div>
+
+    <div class="an-kpis" id="anKpis"></div>
+
+    <div class="an-diag" id="anDiag">
+      <div><b id="anDiagTitle">Loading diagnosis…</b><span id="anDiagSummary">—</span></div>
+      <button id="btnAnDrill" type="button" class="primary">🎯 Drill Weakest Keys</button>
+    </div>
+
+    <div class="an-card" id="anTopRecCard">
+      <div class="an-card-title">
+        <span>🏆 Top 3 All-Time Personal Records — Printable Certificates</span>
+        <span style="font-size:9.5px;">Ranked by WPM · Accuracy · Duration (min 10s)</span>
+      </div>
+      <div class="an-rec-grid" id="anTopRecords"><span class="sub">Loading records…</span></div>
+    </div>
+
+    <div class="an-card">
+      <div class="an-card-title">
+        <span>Speed &amp; Accuracy Trend (Last 30 Valid Sessions)</span>
+        <span style="display:flex;gap:12px;font-size:10px;">
+          <span><i class="leg-dot" style="background:var(--accent)"></i>WPM</span>
+          <span><i class="leg-dot" style="background:var(--good)"></i>Accuracy %</span>
+          <span><i class="leg-dot" style="background:var(--gold)"></i>Target WPM</span>
+        </span>
+      </div>
+      <div class="an-chart-wrap">
+        <canvas id="anTrendCanvas" width="980" height="190"></canvas>
+        <div class="an-tip" id="anTrendTip"></div>
+      </div>
+    </div>
+
+    <div class="an-grid-2">
+      <div class="an-card" style="margin-bottom:0;">
+        <div class="an-card-title">
+          <span>26-Key Accuracy Heatmap</span>
+          <span style="font-size:9.5px;">Hover key for exact stats</span>
+        </div>
+        <div class="an-kbd-map" id="anKeyMap"></div>
+        <div id="anKeyReadout" style="margin-top:10px;font-size:11.5px;color:var(--muted);text-align:center;min-height:16px;">Hover any key above to inspect hits, errors &amp; finger assignment.</div>
+      </div>
+
+      <div class="an-card" style="margin-bottom:0;">
+        <div class="an-card-title"><span>Hand Balance &amp; Finger Accuracy</span><span id="anHandLbl" style="font-size:10px;">—</span></div>
+        <div class="an-hand-bar"><div class="an-hand-l" id="anHandL" style="width:50%"></div><div class="an-hand-r" id="anHandR" style="width:50%"></div></div>
+        <div id="anFingers"></div>
+      </div>
+    </div>
+
+    <div class="an-grid-2" style="margin-top:12px;margin-bottom:0;">
+      <div class="an-card" style="margin-bottom:0;">
+        <div class="an-card-title"><span>13-Week Practice Consistency</span><span id="anStreakLbl" style="font-size:10px;">—</span></div>
+        <div class="an-cal" id="anCalHeat"></div>
+        <div id="anCalTip" style="margin-top:8px;font-size:11px;color:var(--muted);min-height:15px;">Hover any day to check activity.</div>
+      </div>
+      <div class="an-card" style="margin-bottom:0;">
+        <div class="an-card-title"><span>Recent Sessions</span><span id="anSessCount" style="font-size:10px;">—</span></div>
+        <div style="max-height:185px;overflow-y:auto;">
+          <table class="an-table">
+            <thead><tr><th>Date</th><th>Mode</th><th>Time</th><th>WPM</th><th>Acc</th></tr></thead>
+            <tbody id="anRecentBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Session Results & Formal Certificate Modal -->
+<div class="modal-bg" id="resModal">
+  <div class="modal cert-modal">
+    <div class="cert-status-bar">
+      <h2 id="resTitle">Session Complete — Saved Locally ✓</h2>
+      <span class="cert-status-sub" id="resSub">Click the recipient name to customize before printing</span>
+    </div>
+
+    <div class="cert-frame" id="certFrame">
+      <div class="cert-outer">
+        <div class="cert-inner">
+          <!-- Filigree Gold Corner Ornaments -->
+          <svg class="cert-corner tl" viewBox="0 0 48 48" aria-hidden="true"><path d="M2 46V8C2 4.7 4.7 2 8 2h38M8 40V14c0-3.3 2.7-6 6-6h26M2 18c6 0 16-10 16-16M14 14l6 6" fill="none" stroke="#b8902e" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="10" r="2.2" fill="#9a7420"/></svg>
+          <svg class="cert-corner tr" viewBox="0 0 48 48" aria-hidden="true"><path d="M2 46V8C2 4.7 4.7 2 8 2h38M8 40V14c0-3.3 2.7-6 6-6h26M2 18c6 0 16-10 16-16M14 14l6 6" fill="none" stroke="#b8902e" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="10" r="2.2" fill="#9a7420"/></svg>
+          <svg class="cert-corner bl" viewBox="0 0 48 48" aria-hidden="true"><path d="M2 46V8C2 4.7 4.7 2 8 2h38M8 40V14c0-3.3 2.7-6 6-6h26M2 18c6 0 16-10 16-16M14 14l6 6" fill="none" stroke="#b8902e" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="10" r="2.2" fill="#9a7420"/></svg>
+          <svg class="cert-corner br" viewBox="0 0 48 48" aria-hidden="true"><path d="M2 46V8C2 4.7 4.7 2 8 2h38M8 40V14c0-3.3 2.7-6 6-6h26M2 18c6 0 16-10 16-16M14 14l6 6" fill="none" stroke="#b8902e" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="10" r="2.2" fill="#9a7420"/></svg>
+
+          <!-- Subtle Emblem Watermark -->
+          <div class="cert-watermark" aria-hidden="true">
+            <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" fill="none" stroke="#1b2a4a" stroke-width="4"/><circle cx="100" cy="100" r="74" fill="none" stroke="#1b2a4a" stroke-width="2" stroke-dasharray="6 6"/><rect x="44" y="76" width="112" height="52" rx="8" fill="none" stroke="#1b2a4a" stroke-width="4"/><g fill="#1b2a4a"><rect x="54" y="86" width="12" height="10" rx="2"/><rect x="70" y="86" width="12" height="10" rx="2"/><rect x="86" y="86" width="12" height="10" rx="2"/><rect x="102" y="86" width="12" height="10" rx="2"/><rect x="118" y="86" width="12" height="10" rx="2"/><rect x="134" y="86" width="12" height="10" rx="2"/><rect x="66" y="106" width="68" height="10" rx="2"/></g></svg>
+          </div>
+
+          <div class="cert-kicker">Keyflow Studio · Local Proficiency Verification</div>
+          <h3 class="cert-heading">Certificate of Achievement</h3>
+          <div class="cert-subhead" id="certAward">Touch-Typing Speed &amp; Accuracy</div>
+          <div class="cert-rule"><span></span><i></i><span></span></div>
+
+          <p class="cert-presented">This certifies that</p>
+          <div class="cert-name" id="certName" contenteditable="true" spellcheck="false" title="Click to edit recipient name">Your Name</div>
+
+          <p class="cert-body" id="certBody">
+            has successfully completed the <strong id="certMode">Problem-Key Drill</strong> evaluation with consistent keyboard precision, demonstrating the proficiency metrics recorded below.
+          </p>
+
+          <div class="cert-badge-line" id="certBenchBadge">Benchmark Target: 40 WPM · 96% Accuracy</div>
+
+          <div class="cert-stats">
+            <div class="cert-stat"><b id="rWpm">0</b><span>Words Per Min</span></div>
+            <div class="cert-stat"><b id="rAcc">0%</b><span>Accuracy</span></div>
+            <div class="cert-stat"><b id="rTime">0:00</b><span>Active Time</span></div>
+          </div>
+
+          <div class="cert-footer">
+            <div class="cert-sig">
+              <div class="cert-sig-script" id="certDate">December 26, 2026</div>
+              <div class="cert-sig-line">Date Awarded</div>
+            </div>
+
+            <div class="cert-seal" aria-hidden="true">
+              <svg viewBox="0 0 110 128" width="92" height="106">
+                <defs>
+                  <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#f6e27a"/><stop offset="45%" stop-color="#c99b2e"/><stop offset="100%" stop-color="#8b6513"/>
+                  </linearGradient>
+                  <linearGradient id="navyGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#243a63"/><stop offset="100%" stop-color="#132038"/>
+                  </linearGradient>
+                </defs>
+                <!-- Ribbons -->
+                <path d="M36 74 L24 124 L40 114 L50 126 L56 80 Z" fill="url(#navyGrad)" stroke="#9a7420" stroke-width="1"/>
+                <path d="M74 74 L86 124 L70 114 L60 126 L54 80 Z" fill="url(#navyGrad)" stroke="#9a7420" stroke-width="1"/>
+                <!-- Starburst Outer Seal -->
+                <path d="M55 6 L63 14 L74 10 L79 20 L91 20 L91 32 L101 37 L97 48 L104 56 L97 65 L101 75 L91 81 L91 92 L79 92 L74 102 L63 98 L55 106 L47 98 L36 102 L31 92 L19 92 L19 81 L9 75 L13 65 L6 56 L13 48 L9 37 L19 32 L19 20 L31 20 L36 10 L47 14 Z" fill="url(#goldGrad)" stroke="#7a560f" stroke-width="1.2"/>
+                <circle cx="55" cy="56" r="34" fill="url(#navyGrad)" stroke="#f6e27a" stroke-width="2"/>
+                <circle cx="55" cy="56" r="29" fill="none" stroke="#c99b2e" stroke-width="1" stroke-dasharray="2.5 2.5"/>
+                <path d="M29 44 A28 28 0 0 1 78 36" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2.2" stroke-linecap="round"/>
+                <text x="55" y="50" text-anchor="middle" fill="#f6e27a" font-family="Georgia,serif" font-size="10" font-weight="700" letter-spacing="1.4">OFFICIAL</text>
+                <text x="55" y="64" text-anchor="middle" fill="#fffdf5" font-family="Georgia,serif" font-size="13" font-weight="700">★</text>
+                <text x="55" y="76" text-anchor="middle" fill="#f6e27a" font-family="Georgia,serif" font-size="8.2" font-weight="700" letter-spacing="1.1">SEAL</text>
+              </svg>
+            </div>
+
+            <div class="cert-sig">
+              <div class="cert-sig-script">Keyflow Studio</div>
+              <div class="cert-sig-line">Authorized Verification</div>
+            </div>
+          </div>
+
+          <div class="cert-meta">
+            <span id="certSerial">CERT ID: KF-PREVIEW-0001</span>
+            <span>Issued locally by Keyflow Studio (MIT Open Source)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cert-extras">
+      <div class="cert-extras-lbl">
+        <span>Session WPM Pace Curve (hidden on print)</span>
+        <span id="resKeys" class="prob-strip"></span>
+      </div>
+      <canvas id="spark" width="760" height="78"></canvas>
+    </div>
+
+    <div class="btn-row">
+      <button id="btnPrint">🖨 Print / Save PDF</button>
+      <button id="btnResClose">Close</button>
+      <button class="primary" id="btnResNext">↻ Next Drill</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ───── 100% Client-Side localStorage Store (zero server, zero tracking) ───── */
+  const KF_STORE_KEY = 'keyflow_studio_store_v1';
+  const KF_FINGERS = {
+    Q:['lp','L Pinky','left'], A:['lp','L Pinky','left'], Z:['lp','L Pinky','left'],
+    W:['lr','L Ring','left'], S:['lr','L Ring','left'], X:['lr','L Ring','left'],
+    E:['lm','L Middle','left'], D:['lm','L Middle','left'], C:['lm','L Middle','left'],
+    R:['li','L Index','left'], T:['li','L Index','left'], F:['li','L Index','left'], G:['li','L Index','left'], V:['li','L Index','left'], B:['li','L Index','left'],
+    Y:['ri','R Index','right'], U:['ri','R Index','right'], H:['ri','R Index','right'], J:['ri','R Index','right'], N:['ri','R Index','right'], M:['ri','R Index','right'],
+    I:['rm','R Middle','right'], K:['rm','R Middle','right'],
+    O:['rr','R Ring','right'], L:['rr','R Ring','right'],
+    P:['rp','R Pinky','right']
+  };
+  const KF_FORDER = [['lp','L Pinky','left'],['lr','L Ring','left'],['lm','L Middle','left'],['li','L Index','left'],['ri','R Index','right'],['rm','R Middle','right'],['rr','R Ring','right'],['rp','R Pinky','right']];
+
+  function kfTodayIso() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function kfEmptyRaw() {
+    return { version: 1, daily_goal_minutes: 15, daily_seconds_by_day: {}, activity_days: [], tests: [], letters: {}, total_typed: 0, total_errors: 0, total_seconds: 0, stars: 0, is_sample: false };
+  }
+  function kfLoadRaw() {
+    try {
+      const r = JSON.parse(localStorage.getItem(KF_STORE_KEY) || 'null');
+      if (r && typeof r === 'object') return { ...kfEmptyRaw(), ...r };
+    } catch (e) {}
+    return kfEmptyRaw();
+  }
+  function kfSaveRaw(raw) {
+    try { localStorage.setItem(KF_STORE_KEY, JSON.stringify(raw)); } catch (e) {}
+  }
+  function kfFmtDur(sec) {
+    const s = Math.max(0, Math.round(sec || 0));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    return `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+  function kfComputeStreak(days) {
+    const set = new Set((days || []).map(d => String(d).slice(0, 10)));
+    const cur = new Date();
+    const iso = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    if (!set.has(iso(cur))) cur.setDate(cur.getDate() - 1);
+    let n = 0;
+    while (set.has(iso(cur))) { n++; cur.setDate(cur.getDate() - 1); }
+    return n;
+  }
+  function kfBuildPayload(raw) {
+    const letters = raw.letters || {};
+    const letter_matrix = [];
+    const fAcc = {};
+    KF_FORDER.forEach(([id]) => fAcc[id] = { typed: 0, errors: 0 });
+    const hAcc = { left: { typed: 0, errors: 0 }, right: { typed: 0, errors: 0 } };
+    for (const k of 'QWERTYUIOPASDFGHJKLZXCVBNM') {
+      const rec = letters[k.toLowerCase()] || { typed: 0, errors: 0 };
+      const t = Number(rec.typed) || 0, e = Number(rec.errors) || 0;
+      const errR = t > 0 ? Math.round((e / t) * 1000) / 10 : 0;
+      const accP = t > 0 ? Math.round(((t - e) / t) * 1000) / 10 : 100;
+      const [fid, fname, hand] = KF_FINGERS[k];
+      fAcc[fid].typed += t; fAcc[fid].errors += e;
+      hAcc[hand].typed += t; hAcc[hand].errors += e;
+      letter_matrix.push({ key: k, typed: t, errors: e, error_rate_pct: errR, accuracy_pct: accP, finger_id: fid, finger: fname, hand });
+    }
+    const problem_keys = letter_matrix
+      .filter(x => x.typed >= 5 && x.errors > 0)
+      .sort((a, b) => (b.error_rate_pct - a.error_rate_pct) || (b.errors - a.errors))
+      .slice(0, 6);
+    const finger_breakdown = KF_FORDER.map(([id, name, hand]) => {
+      const t = fAcc[id].typed, e = fAcc[id].errors;
+      return { id, name, hand, typed: t, errors: e, accuracy_pct: t > 0 ? Math.round(((t - e) / t) * 1000) / 10 : 100, error_rate_pct: t > 0 ? Math.round((e / t) * 1000) / 10 : 0 };
+    });
+    const lt = hAcc.left.typed, le = hAcc.left.errors, rt = hAcc.right.typed, re = hAcc.right.errors;
+    const hand_balance = {
+      left_typed: lt, left_errors: le, left_accuracy_pct: lt > 0 ? Math.round(((lt - le) / lt) * 1000) / 10 : 100,
+      right_typed: rt, right_errors: re, right_accuracy_pct: rt > 0 ? Math.round(((rt - re) / rt) * 1000) / 10 : 100,
+    };
+    const tests = (raw.tests || []).slice().sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+    const valid = tests.filter(t => (t.seconds || 0) >= 10 && (t.typed || 0) >= 15 && (t.wpm || 0) <= 220);
+    const wpm_history = valid.slice(-30);
+    const best_wpm = valid.length ? Math.max(...valid.map(x => x.wpm)) : 0;
+    const best_acc = valid.length ? Math.max(...valid.map(x => x.accuracy)) : 0;
+    const last10 = valid.slice(-10);
+    const avg_last10_wpm = last10.length ? Math.round((last10.reduce((a, b) => a + b.wpm, 0) / last10.length) * 10) / 10 : 0;
+    const ranked = valid.slice().sort((a, b) => (b.wpm - a.wpm) || (b.accuracy - a.accuracy) || (b.seconds - a.seconds) || ((b.timestamp || 0) - (a.timestamp || 0))).slice(0, 3);
+    const top_records = ranked.map((rec, i) => {
+      const rank = i + 1;
+      const ymd = String(rec.date || '0000-00-00').replace(/-/g, '');
+      const chk = (Math.round(rec.wpm * 10) * 37 + Math.round(rec.accuracy * 10) * 19 + (rec.seconds || 0) * 13 + rank * 101) % 9000 + 1000;
+      return { ...rec, rank, serial: `KF-REC${rank}-${ymd}-${chk}` };
+    });
+    const last5 = valid.slice(-5), prev5 = valid.slice(-10, -5);
+    const avgOf = arr => arr.length ? Math.round((arr.reduce((a, b) => a + b.wpm, 0) / arr.length) * 10) / 10 : null;
+    const w1 = avgOf(last5), w0 = avgOf(prev5);
+    const wpm_delta = (w1 !== null && w0 !== null) ? Math.round((w1 - w0) * 10) / 10 : null;
+
+    const avg_wpm = raw.total_seconds > 0 ? Math.round(((raw.total_typed / 5) / (raw.total_seconds / 60)) * 10) / 10 : 0;
+    const avg_acc = raw.total_typed > 0 ? Math.round(((raw.total_typed - raw.total_errors) / raw.total_typed) * 1000) / 10 : 100;
+    const top3 = problem_keys.slice(0, 3).map(x => x.key).join(', ') || 'your weakest keys';
+    const diagnosis = raw.total_typed < 25
+      ? { tier: 'start', label: 'Ready to Calibrate', summary: 'Complete a 1-minute drill to unlock personalized accuracy insights and problem-key drills.' }
+      : avg_acc < 95
+        ? { tier: 'rebuild', label: 'Accuracy Below 95%', summary: `Slow pace 10–15% and isolate ${top3} to rebuild clean muscle memory first.` }
+        : avg_acc <= 97
+          ? { tier: 'balanced', label: 'Balanced Zone (95–97%)', summary: `Good rhythm — drill ${top3} for 5 minutes daily to unlock cleaner speed.` }
+          : { tier: 'push', label: 'High Accuracy (>97%)', summary: 'Accuracy is rock solid — run short 1-minute bursts to break your WPM ceiling.' };
+
+    const daySet = new Set(raw.activity_days || []);
+    const dailySec = raw.daily_seconds_by_day || {};
+    const activity_heatmap = [];
+    for (let off = 90; off >= 0; off--) {
+      const dt = new Date(); dt.setDate(dt.getDate() - off);
+      const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      const sd = Number(dailySec[iso]) || 0;
+      activity_heatmap.push({ date: iso, active: daySet.has(iso) || sd > 0, seconds: sd });
+    }
+    const goalMin = Math.max(1, Math.min(180, Number(raw.daily_goal_minutes) || 15));
+    const todaySec = Number(dailySec[kfTodayIso()]) || 0;
+    return {
+      source: raw.is_sample ? 'synthetic sample data (localStorage)' : 'browser localStorage (private)',
+      summary: {
+        avg_wpm, avg_accuracy_pct: avg_acc, practice_seconds: raw.total_seconds || 0,
+        practice_time: kfFmtDur(raw.total_seconds || 0), stars: raw.stars || 0,
+        active_days: daySet.size, streak_days: kfComputeStreak(raw.activity_days || []),
+        tests_completed: tests.length, lessons_count: 0,
+      },
+      trends: { wpm_delta },
+      problem_keys,
+      diagnosis,
+      recent_tests: tests.slice().reverse().slice(0, 12),
+      daily_goal: { minutes: goalMin, today_seconds: todaySec, target_seconds: goalMin * 60, pct: Math.min(100, Math.round((todaySec / (goalMin * 60)) * 100)), done: todaySec >= goalMin * 60 },
+      analytics: { letter_matrix, finger_breakdown, hand_balance, wpm_history, top_records, records: { best_wpm, best_accuracy_pct: best_acc, avg_last10_wpm, valid_sessions: valid.length }, activity_heatmap },
+    };
+  }
+  function kfRecordSession({ typed, errors, seconds, mode, per_key }) {
+    const raw = kfLoadRaw();
+    const t = Math.max(0, Math.round(typed || 0)), e = Math.max(0, Math.round(errors || 0)), s = Math.max(1, Math.round(seconds || 1));
+    const ts = Math.floor(Date.now() / 1000);
+    const day = kfTodayIso();
+    const wpm = Math.round(((t / 5) / (s / 60)) * 10) / 10;
+    const accuracy = t > 0 ? Math.round(((t - e) / t) * 1000) / 10 : 100;
+    raw.tests.push({ date: day, timestamp: ts, type: String(mode || 'timed'), seconds: s, typed: t, errors: e, wpm, accuracy });
+    raw.total_typed = (raw.total_typed || 0) + t;
+    raw.total_errors = (raw.total_errors || 0) + e;
+    raw.total_seconds = (raw.total_seconds || 0) + s;
+    raw.stars = (raw.stars || 0) + Math.max(1, Math.floor(t / 80));
+    if (!raw.activity_days.includes(day)) raw.activity_days.push(day);
+    raw.daily_seconds_by_day[day] = (Number(raw.daily_seconds_by_day[day]) || 0) + s;
+    Object.entries(per_key || {}).forEach(([k, v]) => {
+      const ck = String(k).toLowerCase();
+      if (ck.length === 1 && ck >= 'a' && ck <= 'z') {
+        raw.letters[ck] = raw.letters[ck] || { typed: 0, errors: 0 };
+        raw.letters[ck].typed += Math.max(0, Number(v?.typed) || 0);
+        raw.letters[ck].errors += Math.max(0, Number(v?.errors) || 0);
+      }
+    });
+    kfSaveRaw(raw);
+    return kfBuildPayload(raw);
+  }
+  function kfLoadSampleData() {
+    const raw = kfEmptyRaw();
+    raw.is_sample = true;
+    const now = Math.floor(Date.now() / 1000);
+    const baseLetters = { q:[140,10],w:[260,15],e:[420,11],r:[320,12],t:[410,10],y:[180,6],u:[240,6],i:[360,8],o:[340,8],p:[160,5],a:[390,12],s:[310,13],d:[280,10],f:[220,7],g:[190,6],h:[260,5],j:[140,3],k:[170,5],l:[250,6],z:[95,9],x:[110,15],c:[210,18],v:[150,7],b:[175,6],n:[340,6],m:[210,6] };
+    Object.entries(baseLetters).forEach(([k,[t,e]]) => { raw.letters[k] = { typed: t, errors: e }; });
+    for (let i = 19; i >= 0; i--) {
+      const dt = new Date(); dt.setDate(dt.getDate() - i * 2);
+      const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      const wpm = Math.round((42 + (19 - i) * 0.9 + ((i % 4) - 1.5) * 3.1) * 10) / 10;
+      const acc = Math.round((95.2 + ((i % 5) * 0.7)) * 10) / 10;
+      const typed = Math.round(wpm * 5);
+      const errors = Math.round(typed * (1 - acc / 100));
+      raw.tests.push({ date: iso, timestamp: now - i * 2 * 86400, type: i % 3 === 0 ? 'problem' : 't60', seconds: 60, typed, errors, wpm, accuracy: acc });
+      raw.total_typed += typed;
+      raw.total_errors += errors;
+      raw.total_seconds += 60;
+      raw.stars += Math.max(1, Math.floor(typed / 80));
+      raw.activity_days.push(iso);
+      raw.daily_seconds_by_day[iso] = 300 + (i % 4) * 180;
+    }
+    kfSaveRaw(raw);
+    return kfBuildPayload(raw);
+  }
+
+
+  /* ───── Finger map & colors ───── */
+  const F_COLOR = { lp:'var(--f-lp)', lr:'var(--f-lr)', lm:'var(--f-lm)', li:'var(--f-li)', th:'var(--f-th)', ri:'var(--f-ri)', rm:'var(--f-rm)', rr:'var(--f-rr)', rp:'var(--f-rp)' };
+  const F_NAME = { lp:'Left Pinky', lr:'Left Ring', lm:'Left Middle', li:'Left Index', th:'Thumb (Space)', ri:'Right Index', rm:'Right Middle', rr:'Right Ring', rp:'Right Pinky' };
+  const LEFT_HAND_KEYS = new Set("`12345qwertasdfgzxcvb~!@#$%");
+
+  const ROWS = [
+    [['`','~','lp'],['1','!','lp'],['2','@','lr'],['3','#','lm'],['4','$','li'],['5','%','li'],['6','^','ri'],['7','&','ri'],['8','*','rm'],['9','(','rr'],['0',')','rp'],['-','_','rp'],['=','+','rp'],['Backspace','','rp','w18']],
+    [['Tab','','lp','w15'],['q','Q','lp'],['w','W','lr'],['e','E','lm'],['r','R','li'],['t','T','li'],['y','Y','ri'],['u','U','ri'],['i','I','rm'],['o','O','rr'],['p','P','rp'],['[','{','rp'],[']','}','rp'],['\\','|','rp','w15']],
+    [['Caps','','lp','w18'],['a','A','lp'],['s','S','lr'],['d','D','lm'],['f','F','li'],['g','G','li'],['h','H','ri'],['j','J','ri'],['k','K','rm'],['l','L','rr'],[';',':','rp'],["'",'"','rp'],['Enter','','rp','w22']],
+    [['ShiftL','','lp','w22'],['z','Z','lp'],['x','X','lr'],['c','C','lm'],['v','V','li'],['b','B','li'],['n','N','ri'],['m','M','ri'],[',','<','rm'],['.','>','rr'],['/','?','rp'],['ShiftR','','rp','w22']],
+    [['Space','','th','space']]
+  ];
+
+  const KEY_TO_FINGER = {};
+  const SHIFT_CHAR_MAP = {};
+  ROWS.forEach(row => row.forEach(([base, shift, f]) => {
+    const low = base.length === 1 ? base.toLowerCase() : base;
+    KEY_TO_FINGER[low] = { keyId: base, finger: f, shift: false };
+    if (shift) {
+      KEY_TO_FINGER[shift] = { keyId: base, finger: f, shift: true };
+      SHIFT_CHAR_MAP[shift] = base;
+    }
+  }));
+  KEY_TO_FINGER[' '] = { keyId: 'Space', finger: 'th', shift: false };
+
+  /* Build ANSI Keyboard DOM */
+  const kbd = document.getElementById('kbd');
+  const keyEls = {};
+  ROWS.forEach(row => {
+    const rEl = document.createElement('div'); rEl.className = 'krow';
+    row.forEach(([base, shift, f, extra]) => {
+      const el = document.createElement('div');
+      el.className = 'key' + (extra ? ' ' + extra : '') + (base === 'f' || base === 'j' ? ' bump' : '');
+      el.dataset.f = f;
+      el.style.setProperty('--zc', F_COLOR[f]);
+      const disp = base === 'ShiftL' || base === 'ShiftR' ? 'Shift' : base === 'Space' ? 'Space' : base.length === 1 ? base.toUpperCase() : base;
+      el.innerHTML = (shift && base.length === 1 && !/[a-z]/.test(base) ? `<small>${shift}</small>` : '') + `<span>${disp}</span>`;
+      rEl.appendChild(el);
+      keyEls[base] = el;
+    });
+    kbd.appendChild(rEl);
+  });
+
+  /* ───── Audio Synth (zero external assets) ───── */
+  let actx = null;
+  function playKeySound(isError = false) {
+    const mode = document.getElementById('soundSel').value;
+    if (mode === 'off') return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      const now = actx.currentTime;
+      const o = actx.createOscillator(), g = actx.createGain();
+      if (isError) {
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(160, now);
+        g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      } else if (mode === 'clicky') {
+        o.type = 'triangle'; o.frequency.setValueAtTime(860 + Math.random() * 140, now);
+        g.gain.setValueAtTime(0.06, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+      } else if (mode === 'soft') {
+        o.type = 'sine'; o.frequency.setValueAtTime(300 + Math.random() * 60, now);
+        g.gain.setValueAtTime(0.045, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      } else { // thock
+        o.type = 'sine'; o.frequency.setValueAtTime(155 + Math.random() * 35, now);
+        o.frequency.exponentialRampToValueAtTime(75, now + 0.05);
+        g.gain.setValueAtTime(0.11, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+      }
+      o.connect(g); g.connect(actx.destination); o.start(now); o.stop(now + 0.095);
+    } catch (e) {}
+  }
+
+  /* ───── Text generators ───── */
+  const WORD_BANK = {
+    x: ['exact','next','text','index','export','prefix','syntax','matrix','context','complex','fix','box','six','mix','pixel'],
+    c: ['code','clean','check','class','column','count','cache','chart','click','cycle','access','record','score','trace','focus'],
+    z: ['zero','zone','size','freeze','puzzle','analyze','resize','bronze','citizen','lazy','dozen','breeze'],
+    q: ['query','quick','equal','queue','quote','square','unique','require','quality','request','quiet','quest'],
+    w: ['work','week','window','write','watch','while','where','workflow','answer','review','power','wrong','twice'],
+    default: ['data','model','table','index','build','test','focus','clear','track','speed','habit','learn','debug','chart','query','skill','clean','trust']
+  };
+  const CODE_SNIPPETS = [
+    "SELECT c.name, COUNT(o.id) AS orders FROM customers c LEFT JOIN orders o ON c.id = o.customer_id GROUP BY c.name HAVING COUNT(o.id) >= 1;",
+    "WITH ranked AS (SELECT user_id, amount, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY amount DESC) AS rn FROM transactions) SELECT * FROM ranked WHERE rn = 1;",
+    "def calc_wpm(chars: int, seconds: int) -> float:\n    return round((chars / 5.0) / (max(1, seconds) / 60.0), 1)"
+  ];
+  const WEB_SNIPPETS = [
+    "<section class=\"card\"><h2>Keyflow Studio</h2><button class=\"primary\">Start Drill</button></section>",
+    ".grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }",
+    "const avg = nums => nums.reduce((a, b) => a + b, 0) / Math.max(1, nums.length);"
+  ];
+  const AI_LIT_SNIPPETS = [
+    "Always verify AI-generated citations, dates, and code against primary sources before publishing or shipping. Strong judgment keeps automation accurate, ethical, and accountable to real human decisions.",
+    "Never paste passwords, API keys, private financial records, or confidential customer emails into third-party prompts. Good digital citizenship protects privacy and builds durable trust with every user.",
+    "AI excels at brainstorming drafts and spotting patterns, while humans own context, truthfulness, and empathy. Treating models as assistants rather than authorities produces far better outcomes."
+  ];
+  const WRITTEN_PROMPTS = [
+    "Prompt: Explain one technical concept you learned recently in plain language so a non-technical manager could understand it in 60 seconds.",
+    "Prompt: Describe a workflow problem you solved calmly under a tight deadline. What was your first action and how did you verify the result?",
+    "Prompt: What makes a data chart genuinely trustworthy versus misleading? Give two practical examples."
+  ];
+  const PROSE = [
+    "Consistent accuracy builds effortless typing speed over time. Keep your wrists relaxed, return your index fingers to F and J, and let rhythm drive clean keystrokes without rushing past mistakes. Every careful session strengthens long-term muscle memory.",
+    "Strong data analysts verify raw records before trusting a chart. Check row counts, duplicate primary keys, null values, and date types first. Clear SQL queries and calm written explanations help teams make reliable decisions under real deadlines.",
+    "Small daily practice beats occasional marathons. Focus fifteen calm minutes on your weakest keys, breathe steadily during timed tests, and finish by noting one clear improvement for tomorrow. Steady progress compounds faster than bursts of tension."
+  ];
+
+  const IDLE_LIMIT_MS = 5000;
+  let problemKeys = ['Q', 'Z', 'X', 'C', 'V'];
+  let dailyGoal = { minutes: 15, today_seconds: 0 };
+  let mode = 'problem';
+  let customText = '';
+  let targetText = '';
+  let pos = 0, errors = 0, totalTyped = 0, timerLimit = 0, tickId = null;
+  let activeMs = 0, runStartAt = 0, lastKeyAt = 0, idlePaused = false, lastSampleSec = 0;
+  let perKey = {};
+  let wpmSamples = [];
+  let wrongSet = new Set();
+
+  function getActiveElapsedMs() {
+    return activeMs + (runStartAt ? Math.max(0, Date.now() - runStartAt) : 0);
+  }
+  function hasStarted() {
+    return activeMs > 0 || runStartAt > 0;
+  }
+  function ensureTicker() {
+    if (tickId) return;
+    tickId = setInterval(() => {
+      checkIdlePause();
+      const el = getActiveElapsedMs() / 1000;
+      const wholeSec = Math.floor(el);
+      if (!idlePaused && runStartAt && wholeSec >= 1 && wholeSec > lastSampleSec) {
+        lastSampleSec = wholeSec;
+        const w = el > 0 ? Math.round((pos / 5) / (el / 60)) : 0;
+        wpmSamples.push(w);
+      }
+      updateHud();
+      if (timerLimit && el >= timerLimit) finishSession();
+    }, 250);
+  }
+  function markKeyActivity(now = Date.now()) {
+    if (idlePaused) {
+      idlePaused = false;
+      runStartAt = now;
+    } else if (!runStartAt) {
+      runStartAt = now;
+    }
+    lastKeyAt = now;
+    ensureTicker();
+  }
+  function checkIdlePause(now = Date.now()) {
+    if (runStartAt && lastKeyAt && (now - lastKeyAt >= IDLE_LIMIT_MS)) {
+      activeMs += Math.max(0, now - runStartAt);
+      runStartAt = 0;
+      idlePaused = true;
+    }
+  }
+
+  function generateText() {
+    if (mode === 'custom' && customText.trim()) { timerLimit = 0; return customText.trim().replace(/\r\n/g, '\n'); }
+    if (mode === 'code') { timerLimit = 0; return CODE_SNIPPETS[Math.floor(Math.random() * CODE_SNIPPETS.length)]; }
+    if (mode === 'web') { timerLimit = 0; return WEB_SNIPPETS[Math.floor(Math.random() * WEB_SNIPPETS.length)]; }
+    if (mode === 'ailit') { timerLimit = 0; return AI_LIT_SNIPPETS[Math.floor(Math.random() * AI_LIT_SNIPPETS.length)]; }
+    if (mode === 'problem') {
+      timerLimit = 0;
+      const ks = problemKeys.slice(0, 5).map(k => k.toLowerCase());
+      const pool = [];
+      ks.forEach(k => (WORD_BANK[k] || WORD_BANK.default).forEach(w => pool.push(w)));
+      const words = [];
+      for (let i = 0; i < 38; i++) words.push(pool[Math.floor(Math.random() * pool.length)]);
+      return words.join(' ');
+    }
+    timerLimit = mode === 't60' ? 60 : mode === 't180' ? 180 : 300;
+    const needed = mode === 't60' ? 2 : 3;
+    const out = [];
+    for (let i = 0; i < needed; i++) out.push(PROSE[i % PROSE.length]);
+    return out.join(' ');
+  }
+
+  function highlightNextKey() {
+    document.querySelectorAll('.key.target,.key.shift-target').forEach(el => el.classList.remove('target', 'shift-target', 'right'));
+    const ch = targetText[pos];
+    if (!ch) { _lastTargets = {}; drawHandsOverlay({}); document.getElementById('fingerCue').textContent = 'Done!'; return; }
+    const lookup = ch === '\n' ? { keyId: 'Enter', finger: 'rp', shift: false } : (KEY_TO_FINGER[ch] || KEY_TO_FINGER[ch.toLowerCase()] || { keyId: 'Space', finger: 'th', shift: false });
+    const kEl = keyEls[lookup.keyId];
+    if (kEl) kEl.classList.add('target');
+    const fid = lookup.finger === 'th' ? 'thL' : lookup.finger;
+    const tMap = { [fid]: lookup.keyId };
+    let cue = `${F_NAME[lookup.finger]} → ${ch === ' ' ? 'SPACE' : ch === '\n' ? 'ENTER' : ch}`;
+    if (lookup.shift) {
+      const useRightShift = LEFT_HAND_KEYS.has(ch.toLowerCase()) || LEFT_HAND_KEYS.has(ch);
+      const sKey = useRightShift ? keyEls.ShiftR : keyEls.ShiftL;
+      if (sKey) sKey.classList.add('shift-target', ...(useRightShift ? ['right'] : []));
+      tMap[useRightShift ? 'rp' : 'lp'] = useRightShift ? 'ShiftR' : 'ShiftL';
+      cue = `Shift (${useRightShift ? 'R Pinky' : 'L Pinky'}) + ` + cue;
+    }
+    _lastTargets = tMap;
+    drawHandsOverlay(tMap);
+    document.getElementById('fingerCue').textContent = cue;
+  }
+  window.addEventListener('resize', () => { drawHandsOverlay(_lastTargets, true); updateCaret(); });
+  if (typeof ResizeObserver !== 'undefined') {
+    const kbdStageEl = document.getElementById('kbdStage');
+    if (kbdStageEl) new ResizeObserver(() => { drawHandsOverlay(_lastTargets, true); updateCaret(); }).observe(kbdStageEl);
+  }
+
+  function updateCaret() {
+    const caret = document.getElementById('glidingCaret');
+    const vp = document.getElementById('textViewport');
+    const box = document.getElementById('textBox');
+    if (!caret || !vp || !box || box.style.display === 'none') {
+      if (caret) caret.classList.remove('visible');
+      return;
+    }
+    const cur = box.querySelector('.cur');
+    if (!cur) { caret.classList.remove('visible'); return; }
+    const vr = vp.getBoundingClientRect();
+    const cr = cur.getBoundingClientRect();
+    const x = cr.left - vr.left;
+    const y = cr.top - vr.top + Math.max(0, (cr.height - caret.offsetHeight) / 2);
+    caret.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    caret.classList.add('visible');
+    caret.classList.toggle('idle', !hasStarted() || idlePaused);
+  }
+
+  function renderText() {
+    const box = document.getElementById('textBox');
+    let html = '';
+    for (let i = 0; i < targetText.length; i++) {
+      const ch = targetText[i];
+      const disp = ch === '\n' ? '↵\n' : ch.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      let cls = i < pos ? (wrongSet.has(i) ? 'ch bad' : 'ch ok') : (i === pos ? 'ch cur' : 'ch todo');
+      if (wrongSet.has(i) && ch === ' ') cls += ' space-bad';
+      html += `<span class="${cls}" data-i="${i}">${disp}</span>`;
+    }
+    box.innerHTML = html;
+    const cur = box.querySelector('.cur');
+    if (cur) cur.scrollIntoView({ block: 'center', behavior: 'instant' });
+    document.getElementById('progFill').style.width = (targetText.length ? (pos / targetText.length) * 100 : 0) + '%';
+    highlightNextKey();
+    requestAnimationFrame(updateCaret);
+  }
+
+  function fmtT(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+
+  function updateHud() {
+    const elapsed = hasStarted() ? Math.max(0.5, getActiveElapsedMs() / 1000) : 0;
+    const wpm = elapsed > 0 ? Math.round((pos / 5) / (elapsed / 60)) : 0;
+    const acc = totalTyped > 0 ? Math.max(0, Math.round(((totalTyped - errors) / totalTyped) * 100)) : 100;
+    document.getElementById('hudWpm').textContent = wpm;
+    document.getElementById('hudAcc').textContent = acc + '%';
+    document.getElementById('hudAcc').style.color = acc >= 97 ? 'var(--good)' : acc >= 95 ? 'var(--gold)' : 'var(--bad)';
+    document.getElementById('hudErr').textContent = `${errors} error${errors === 1 ? '' : 's'}`;
+    const timeEl = document.getElementById('hudTime');
+    const paceEl = document.getElementById('hudPace');
+    const timeStr = timerLimit ? fmtT(timerLimit - elapsed) : fmtT(elapsed);
+    if (idlePaused) {
+      timeEl.innerHTML = `${timeStr} <span class="pause-pill">Paused</span>`;
+      timeEl.classList.add('paused');
+      paceEl.textContent = '⏸ Idle 5s — type any key to resume';
+      paceEl.classList.add('paused-sub');
+    } else {
+      timeEl.textContent = timeStr;
+      timeEl.classList.remove('paused');
+      paceEl.classList.remove('paused-sub');
+      if (hasStarted()) {
+        paceEl.textContent = acc < 95 ? 'Slow slightly for clean hits' : acc > 97 ? 'Great accuracy — push pace!' : 'Balanced zone';
+      }
+    }
+    document.getElementById('hudProg').textContent = `${pos} / ${targetText.length} chars`;
+    updateGoalHud(elapsed);
+  }
+
+  function updateGoalHud(activeElapsed = 0) {
+    const mins = Math.max(1, Math.min(180, Number(dailyGoal.minutes) || 15));
+    const targetSec = mins * 60;
+    const totalSec = Math.floor((Number(dailyGoal.today_seconds) || 0) + (hasStarted() ? activeElapsed : 0));
+    const pct = Math.min(100, Math.round((totalSec / targetSec) * 100));
+    const el = document.getElementById('hudGoal');
+    const bar = document.getElementById('hudGoalBar');
+    if (el) {
+      el.textContent = totalSec >= targetSec ? `✓ ${fmtT(totalSec)} / ${mins}:00` : `${fmtT(totalSec)} / ${mins}:00`;
+      el.style.color = totalSec >= targetSec ? 'var(--good)' : 'var(--gold)';
+    }
+    if (bar) {
+      bar.style.width = pct + '%';
+      bar.classList.toggle('goal-done', totalSec >= targetSec);
+    }
+    const sp = document.getElementById('streakPill');
+    if (sp) {
+      sp.textContent = `🔥 ${cleanStreak} clean`;
+      sp.classList.toggle('on', cleanStreak >= 5);
+      sp.classList.toggle('hot', cleanStreak >= 20);
+    }
+    document.body.dataset.flow = (!idlePaused && hasStarted() && cleanStreak >= 15) ? 'on' : 'off';
+    const caret = document.getElementById('glidingCaret');
+    if (caret) caret.classList.toggle('idle', !hasStarted() || idlePaused);
+  }
+
+  let cleanStreak = 0;
+  let gameRaf = null, fallingItems = [], gameParticles = [], gameScore = 0, gameLives = 3, gameLevel = 1, lastSpawn = 0;
+  let jumpWord = '', jumpTyped = '', jumpFloor = 0, jumpWords = ['exact','clean','query','index','zero','quick','focus','table','build','chart','debug','cache','zone','pixel','trace'];
+  const REDUCE_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let _fingerPos = {};
+  let _handAnimRaf = null;
+  let _lastTargets = {};
+
+  function stopGameLoop() { if (gameRaf) { cancelAnimationFrame(gameRaf); gameRaf = null; } }
+
+  function spawnBurst(x, y, color, count = 12) {
+    if (REDUCE_MOTION) return;
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const spd = 1.6 + Math.random() * 3.2;
+      gameParticles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, r: 2 + Math.random() * 3, life: 1, col: color });
+    }
+  }
+  function drawParticles(cx) {
+    for (let i = gameParticles.length - 1; i >= 0; i--) {
+      const p = gameParticles[i];
+      p.x += p.vx; p.y += p.vy; p.vx *= 0.94; p.vy *= 0.94; p.life -= 0.045;
+      if (p.life <= 0) { gameParticles.splice(i, 1); continue; }
+      cx.save(); cx.globalAlpha = p.life; cx.fillStyle = p.col;
+      cx.beginPath(); cx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2); cx.fill(); cx.restore();
+    }
+  }
+
+  function flashKeyPress(keyId, kind) {
+    const el = keyEls[keyId];
+    if (!el) return;
+    el.classList.remove('pressed', 'hit-flash');
+    void el.offsetWidth;
+    el.classList.add('pressed');
+    if (kind === 'ok') el.classList.add('hit-flash');
+    setTimeout(() => el.classList.remove('pressed'), 85);
+    if (kind === 'ok') setTimeout(() => el.classList.remove('hit-flash'), 140);
+  }
+
+  function keyCenter(keyEl) {
+    const stage = document.getElementById('kbdStage');
+    if (!stage || !keyEl) return null;
+    const sr = stage.getBoundingClientRect();
+    const kr = keyEl.getBoundingClientRect();
+    if (!sr.width || !kr.width) return null;
+    return { x: kr.left - sr.left + kr.width / 2, y: kr.top - sr.top + kr.height / 2, w: kr.width, h: kr.height };
+  }
+
+  // Smooth anatomically tapered finger silhouette (subtle knuckle waist + rounded fingertip)
+  function fingerPath(x1, y1, x2, y2, rBase, rTip) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len;
+    const nx = -uy, ny = ux;
+    const m1x = x1 + dx * 0.44, m1y = y1 + dy * 0.44;
+    const m2x = x1 + dx * 0.78, m2y = y1 + dy * 0.78;
+    const rMid = (rBase * 0.56 + rTip * 0.44) * 1.03;
+    const rSub = rTip * 0.96;
+    const bx1 = x1 + nx * rBase, by1 = y1 + ny * rBase;
+    const bx2 = x1 - nx * rBase, by2 = y1 - ny * rBase;
+    const t1x = x2 + nx * rTip, t1y = y2 + ny * rTip;
+    const t2x = x2 - nx * rTip, t2y = y2 - ny * rTip;
+    const capX = x2 + ux * (rTip * 1.18), capY = y2 + uy * (rTip * 1.18);
+    const backX = x1 - ux * (rBase * 0.55), backY = y1 - uy * (rBase * 0.55);
+    return `M ${bx1.toFixed(1)} ${by1.toFixed(1)} `
+      + `C ${(m1x + nx * rMid).toFixed(1)} ${(m1y + ny * rMid).toFixed(1)}, ${(m2x + nx * rSub).toFixed(1)} ${(m2y + ny * rSub).toFixed(1)}, ${t1x.toFixed(1)} ${t1y.toFixed(1)} `
+      + `Q ${capX.toFixed(1)} ${capY.toFixed(1)} ${t2x.toFixed(1)} ${t2y.toFixed(1)} `
+      + `C ${(m2x - nx * rSub).toFixed(1)} ${(m2y - ny * rSub).toFixed(1)}, ${(m1x - nx * rMid).toFixed(1)} ${(m1y - ny * rMid).toFixed(1)}, ${bx2.toFixed(1)} ${by2.toFixed(1)} `
+      + `Q ${backX.toFixed(1)} ${backY.toFixed(1)} ${bx1.toFixed(1)} ${by1.toFixed(1)} Z`;
+  }
+
+  function renderHandsFrame(targets, snap) {
+    const svg = document.getElementById('handsOverlay');
+    const stage = document.getElementById('kbdStage');
+    if (!svg || !stage) return false;
+    const sr = stage.getBoundingClientRect();
+    if (!sr.width || !sr.height) return false;
+    svg.setAttribute('viewBox', `0 0 ${sr.width.toFixed(0)} ${sr.height.toFixed(0)}`);
+
+    const pt = id => keyCenter(keyEls[id]);
+    const pA = pt('a'), pS = pt('s'), pD = pt('d'), pF = pt('f');
+    const pJ = pt('j'), pK = pt('k'), pL = pt('l'), pSemi = pt(';');
+    const pSp = pt('Space');
+    if (!pA || !pS || !pD || !pF || !pJ || !pK || !pL || !pSemi || !pSp) return false;
+
+    const s = Math.max(0.6, Math.min(1.45, Math.min(pF.w / 56, pF.h / 48)));
+    const wristY = sr.height + Math.round(24 * s);
+    const knuckleY = sr.height - Math.round(20 * s);
+    const thumbSpread = Math.min(pSp.w * 0.24, 58 * s);
+    const isPaper = document.documentElement.dataset.theme === 'paper';
+
+    const fingerSpecs = [
+      { id: 'lp', hand: 'L', base: { x: pA.x - 10 * s, y: knuckleY + 14 * s }, home: { x: pA.x, y: pA.y }, rB: 15.5 * s, rT: 11.2 * s },
+      { id: 'lr', hand: 'L', base: { x: pS.x - 4 * s, y: knuckleY + 6 * s }, home: { x: pS.x, y: pS.y }, rB: 16.5 * s, rT: 12.2 * s },
+      { id: 'lm', hand: 'L', base: { x: pD.x + 1 * s, y: knuckleY + 3 * s }, home: { x: pD.x, y: pD.y }, rB: 17 * s, rT: 12.6 * s },
+      { id: 'li', hand: 'L', base: { x: pF.x + 6 * s, y: knuckleY + 8 * s }, home: { x: pF.x, y: pF.y }, rB: 16.5 * s, rT: 12.2 * s },
+      { id: 'thL', hand: 'L', base: { x: pF.x + 28 * s, y: wristY - 6 * s }, home: { x: pSp.x - thumbSpread, y: pSp.y + 4 * s }, rB: 19.5 * s, rT: 14.2 * s },
+      { id: 'thR', hand: 'R', base: { x: pJ.x - 28 * s, y: wristY - 6 * s }, home: { x: pSp.x + thumbSpread, y: pSp.y + 4 * s }, rB: 19.5 * s, rT: 14.2 * s },
+      { id: 'ri', hand: 'R', base: { x: pJ.x - 6 * s, y: knuckleY + 8 * s }, home: { x: pJ.x, y: pJ.y }, rB: 16.5 * s, rT: 12.2 * s },
+      { id: 'rm', hand: 'R', base: { x: pK.x - 1 * s, y: knuckleY + 3 * s }, home: { x: pK.x, y: pK.y }, rB: 17 * s, rT: 12.6 * s },
+      { id: 'rr', hand: 'R', base: { x: pL.x + 4 * s, y: knuckleY + 6 * s }, home: { x: pL.x, y: pL.y }, rB: 16.5 * s, rT: 12.2 * s },
+      { id: 'rp', hand: 'R', base: { x: pSemi.x + 10 * s, y: knuckleY + 14 * s }, home: { x: pSemi.x, y: pSemi.y }, rB: 15.5 * s, rT: 11.2 * s }
+    ];
+
+    const activeMap = targets || {};
+    let stillMoving = false;
+    const gStart = isPaper ? '#94a3b8' : '#e5e7eb';
+    const gEnd = isPaper ? '#64748b' : '#b8c2d1';
+    const aStart = isPaper ? '#60a5fa' : '#93c5fd';
+    const aEnd = isPaper ? '#2563eb' : '#3b82f6';
+    const defs = `<defs>`
+      + `<linearGradient id="handGrayGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${gStart}"/><stop offset="100%" stop-color="${gEnd}"/></linearGradient>`
+      + `<linearGradient id="handActiveGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${aStart}"/><stop offset="100%" stop-color="${aEnd}"/></linearGradient>`
+      + `</defs>`;
+
+    const lPalm = `M ${(pA.x - 32 * s).toFixed(1)} ${wristY.toFixed(1)} C ${(pA.x - 40 * s).toFixed(1)} ${(knuckleY - 6 * s).toFixed(1)}, ${(pF.x + 30 * s).toFixed(1)} ${(knuckleY - 14 * s).toFixed(1)}, ${(pF.x + 48 * s).toFixed(1)} ${wristY.toFixed(1)} Z`;
+    const rPalm = `M ${(pJ.x - 48 * s).toFixed(1)} ${wristY.toFixed(1)} C ${(pJ.x - 30 * s).toFixed(1)} ${(knuckleY - 14 * s).toFixed(1)}, ${(pSemi.x + 40 * s).toFixed(1)} ${(knuckleY - 6 * s).toFixed(1)}, ${(pSemi.x + 32 * s).toFixed(1)} ${wristY.toFixed(1)} Z`;
+
+    const drawHand = (palmD, list) => {
+      let g = `<g class="h-hand-group"><path class="h-palm" d="${palmD}"/>`;
+      let act = '';
+      list.forEach(f => {
+        const targetKeyId = activeMap[f.id];
+        const isAct = !!targetKeyId;
+        const goal = (isAct && pt(targetKeyId)) || f.home;
+        const prev = _fingerPos[f.id] || goal;
+        let tipPt;
+        if (snap || REDUCE_MOTION) {
+          tipPt = { x: goal.x, y: goal.y };
+        } else {
+          const dxG = goal.x - prev.x, dyG = goal.y - prev.y;
+          if (Math.hypot(dxG, dyG) > 0.6) {
+            stillMoving = true;
+            tipPt = { x: prev.x + dxG * 0.36, y: prev.y + dyG * 0.36 };
+          } else {
+            tipPt = { x: goal.x, y: goal.y };
+          }
+        }
+        _fingerPos[f.id] = tipPt;
+        const pathD = fingerPath(f.base.x, f.base.y, tipPt.x, tipPt.y, f.rB, f.rT);
+        const dx = tipPt.x - f.base.x, dy = tipPt.y - f.base.y, len = Math.hypot(dx, dy) || 1;
+        const nx = tipPt.x - (dx / len) * (f.rT * 0.14), ny = tipPt.y - (dy / len) * (f.rT * 0.14);
+        const ang = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+        const kx = f.base.x + dx * 0.56, ky = f.base.y + dy * 0.56;
+        const knX = (-dy / len) * (f.rT * 0.55), knY = (dx / len) * (f.rT * 0.55);
+        const elStr = `<path class="h-finger${isAct ? ' active' : ''}" data-finger="${f.id}" d="${pathD}"/>`
+          + `<path class="h-knuckle" d="M ${(kx - knX).toFixed(1)} ${(ky - knY).toFixed(1)} L ${(kx + knX).toFixed(1)} ${(ky + knY).toFixed(1)}"/>`
+          + `<ellipse class="h-nail${isAct ? ' active' : ''}" cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" rx="${(f.rT * 0.42).toFixed(1)}" ry="${(f.rT * 0.5).toFixed(1)}" transform="rotate(${ang.toFixed(1)} ${nx.toFixed(1)} ${ny.toFixed(1)})"/>`;
+        if (isAct) act += elStr; else g += elStr;
+      });
+      return g + `</g>` + (act ? `<g opacity="0.58">${act}</g>` : '');
+    };
+
+    svg.innerHTML = defs + drawHand(lPalm, fingerSpecs.filter(f => f.hand === 'L')) + drawHand(rPalm, fingerSpecs.filter(f => f.hand === 'R'));
+    return stillMoving;
+  }
+
+  function drawHandsOverlay(targets, snap = false) {
+    if (_handAnimRaf) { cancelAnimationFrame(_handAnimRaf); _handAnimRaf = null; }
+    const step = () => {
+      const moving = renderHandsFrame(targets, snap);
+      snap = false;
+      if (moving) _handAnimRaf = requestAnimationFrame(step);
+      else _handAnimRaf = null;
+    };
+    step();
+  }
+
+  function highlightSingleChar(ch) {
+    document.querySelectorAll('.key.target,.key.shift-target').forEach(el => el.classList.remove('target', 'shift-target', 'right'));
+    if (!ch) { _lastTargets = {}; drawHandsOverlay({}); return; }
+    const lookup = KEY_TO_FINGER[ch.toLowerCase()] || { keyId: ch.toLowerCase(), finger: 'li', shift: false };
+    if (keyEls[lookup.keyId]) keyEls[lookup.keyId].classList.add('target');
+    const fid = lookup.finger === 'th' ? 'thL' : lookup.finger;
+    _lastTargets = { [fid]: lookup.keyId };
+    drawHandsOverlay(_lastTargets);
+    document.getElementById('fingerCue').textContent = `${F_NAME[lookup.finger]} → ${ch.toUpperCase()}`;
+  }
+
+  function drawCanvasPausedOverlay(cx, cv) {
+    cx.save();
+    cx.fillStyle = 'rgba(7,11,20,.62)';
+    cx.fillRect(0, 0, cv.width, cv.height);
+    cx.fillStyle = '#facc15';
+    cx.font = '800 18px -apple-system,sans-serif';
+    cx.textAlign = 'center';
+    cx.textBaseline = 'middle';
+    cx.fillText('⏸ PAUSED (idle 5s) — type any key to resume', cv.width / 2, cv.height / 2);
+    cx.restore();
+  }
+
+  function startFallingGame() {
+    stopGameLoop();
+    const cv = document.getElementById('gameCanvas'), cx = cv.getContext('2d');
+    fallingItems = []; gameParticles = []; gameScore = 0; gameLives = 3; gameLevel = 1; lastSpawn = 0;
+    activeMs = 0; runStartAt = 0; lastKeyAt = 0; idlePaused = false; lastSampleSec = 0; cleanStreak = 0;
+    errors = 0; totalTyped = 0; pos = 0; perKey = {};
+    const pool = (problemKeys.join('') + 'abcdefghijklmnopqrstuvwxyz').toLowerCase();
+    const spawn = now => {
+      const ch = pool[Math.floor(Math.random() * (Math.random() < 0.55 ? problemKeys.length : pool.length))];
+      const f = (KEY_TO_FINGER[ch] || { finger: 'li' }).finger;
+      fallingItems.push({ ch, x: 56 + Math.random() * (cv.width - 112), y: 34, speed: 0.7 + gameLevel * 0.25, f });
+      lastSpawn = now;
+    };
+    const loop = now => {
+      if (mode !== 'falling') return;
+      cx.clearRect(0, 0, cv.width, cv.height);
+      const bg = cx.createLinearGradient(0, 0, 0, cv.height);
+      bg.addColorStop(0, 'rgba(15,23,42,.25)'); bg.addColorStop(1, 'rgba(251,113,133,.06)');
+      cx.fillStyle = bg; cx.fillRect(0, 0, cv.width, cv.height);
+      cx.strokeStyle = 'rgba(251,113,133,.28)'; cx.setLineDash([6, 6]); cx.beginPath();
+      cx.moveTo(0, cv.height - 14); cx.lineTo(cv.width, cv.height - 14); cx.stroke(); cx.setLineDash([]);
+
+      if (!idlePaused) {
+        if (now - lastSpawn > Math.max(650, 1750 - gameLevel * 120)) spawn(now);
+        for (let i = fallingItems.length - 1; i >= 0; i--) {
+          const it = fallingItems[i]; it.y += it.speed;
+          if (it.y > cv.height - 16) {
+            spawnBurst(it.x, cv.height - 16, '#fb7185', 14);
+            fallingItems.splice(i, 1); gameLives--; cleanStreak = 0; playKeySound(true);
+            if (gameLives <= 0) { finishSession(); return; }
+          }
+        }
+      }
+      for (const it of fallingItems) {
+        const col = getComputedStyle(document.documentElement).getPropertyValue(`--f-${it.f}`).trim() || '#38efdd';
+        const danger = it.y > cv.height - 62;
+        cx.save();
+        cx.shadowColor = danger ? '#fb7185' : col; cx.shadowBlur = danger ? 18 : 12;
+        const orb = cx.createRadialGradient(it.x - 6, it.y - 6, 3, it.x, it.y, 20);
+        orb.addColorStop(0, '#fff'); orb.addColorStop(0.28, col); orb.addColorStop(1, col);
+        cx.fillStyle = orb; cx.beginPath(); cx.arc(it.x, it.y, 19, 0, Math.PI * 2); cx.fill();
+        cx.restore();
+        cx.fillStyle = '#07111a'; cx.font = '900 18px "SF Mono",ui-monospace,monospace'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+        cx.fillText(it.ch.toUpperCase(), it.x, it.y + 1);
+      }
+      drawParticles(cx);
+      cx.fillStyle = 'rgba(9,13,22,.62)'; cx.fillRect(10, 8, 290, 26);
+      cx.strokeStyle = 'rgba(148,163,184,.22)'; cx.strokeRect(10, 8, 290, 26);
+      cx.fillStyle = '#f1f5f9'; cx.font = '700 13px -apple-system,sans-serif'; cx.textAlign = 'left'; cx.textBaseline = 'middle';
+      cx.fillText(`Score: ${gameScore}   Lv ${gameLevel}   ${'♥'.repeat(Math.max(0, gameLives))}${'♡'.repeat(Math.max(0, 3 - gameLives))}`, 20, 21);
+      if (idlePaused) drawCanvasPausedOverlay(cx, cv);
+      if (fallingItems.length) highlightSingleChar(fallingItems.reduce((a, b) => a.y > b.y ? a : b).ch);
+      updateHud();
+      gameRaf = requestAnimationFrame(loop);
+    };
+    gameRaf = requestAnimationFrame(loop);
+  }
+
+  function startJumpGame() {
+    stopGameLoop();
+    const cv = document.getElementById('gameCanvas'), cx = cv.getContext('2d');
+    jumpFloor = 0; jumpWord = jumpWords[Math.floor(Math.random() * jumpWords.length)]; jumpTyped = ''; gameParticles = [];
+    activeMs = 0; runStartAt = 0; lastKeyAt = 0; idlePaused = false; lastSampleSec = 0; cleanStreak = 0;
+    errors = 0; totalTyped = 0; pos = 0; perKey = {};
+    const draw = () => {
+      cx.clearRect(0, 0, cv.width, cv.height);
+      cx.strokeStyle = 'rgba(148,163,184,.08)'; cx.lineWidth = 1;
+      for (let gx = 40; gx < cv.width; gx += 60) { cx.beginPath(); cx.moveTo(gx, 0); cx.lineTo(gx, cv.height); cx.stroke(); }
+      for (let gy = 40; gy < cv.height; gy += 40) { cx.beginPath(); cx.moveTo(0, gy); cx.lineTo(cv.width, gy); cx.stroke(); }
+      const platforms = [0, 1, 2, 3, 4];
+      platforms.forEach(p => {
+        const y = 186 - p * 34;
+        const x = 180 + (p % 2 === 0 ? 120 : 420);
+        const curP = p === (jumpFloor % 5);
+        cx.save();
+        if (curP) { cx.shadowColor = '#38efdd'; cx.shadowBlur = 14; }
+        cx.fillStyle = curP ? '#38efdd' : 'rgba(148,163,184,.28)';
+        cx.beginPath(); cx.roundRect(x, y, 168, 12, 6); cx.fill();
+        cx.restore();
+      });
+      const py = 166 - (jumpFloor % 5) * 34;
+      const px = 264 + ((jumpFloor % 5) % 2 === 0 ? 120 : 420);
+      cx.save(); cx.shadowColor = '#facc15'; cx.shadowBlur = 16;
+      const ball = cx.createRadialGradient(px - 4, py - 5, 2, px, py, 14);
+      ball.addColorStop(0, '#fff7cc'); ball.addColorStop(1, '#f59e0b');
+      cx.fillStyle = ball; cx.beginPath(); cx.arc(px, py, 14, 0, Math.PI * 2); cx.fill(); cx.restore();
+      drawParticles(cx);
+      // Crisp floating word pill
+      cx.fillStyle = 'rgba(9,13,22,.72)'; cx.beginPath(); cx.roundRect(cv.width / 2 - 140, 14, 280, 44, 12); cx.fill();
+      cx.strokeStyle = 'rgba(56,239,221,.35)'; cx.stroke();
+      cx.font = '800 26px "SF Mono",ui-monospace,monospace'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+      const wDone = jumpWord.slice(0, jumpTyped.length);
+      const wTodo = jumpWord.slice(jumpTyped.length);
+      const fullW = cx.measureText(jumpWord).width;
+      const startX = cv.width / 2 - fullW / 2;
+      cx.textAlign = 'left';
+      cx.fillStyle = '#4ade80'; cx.fillText(wDone, startX, 36);
+      cx.fillStyle = '#f1f5f9'; cx.fillText(wTodo, startX + cx.measureText(wDone).width, 36);
+      cx.font = '700 13px -apple-system,sans-serif'; cx.fillStyle = '#94a3b8'; cx.textAlign = 'left';
+      cx.fillText(`Floor ${jumpFloor}   Type the word to climb`, 16, 24);
+      if (idlePaused) drawCanvasPausedOverlay(cx, cv);
+      highlightSingleChar(jumpWord[jumpTyped.length] || '');
+    };
+    window._drawJump = draw;
+    draw();
+  }
+
+  function resetDrill() {
+    clearInterval(tickId); tickId = null; stopGameLoop();
+    timerLimit = 0;
+    const tBox = document.getElementById('textBox');
+    const tVp = document.getElementById('textViewport');
+    const caret = document.getElementById('glidingCaret');
+    const gCv = document.getElementById('gameCanvas');
+    const fw = document.getElementById('freeWrite');
+    const fwBar = document.getElementById('freeWriteBar');
+    tBox.style.display = 'none'; gCv.style.display = 'none'; fw.style.display = 'none'; fwBar.style.display = 'none';
+    if (tVp) tVp.style.display = 'none';
+    if (caret) { caret.classList.remove('visible'); caret.style.display = 'none'; }
+
+    const labelMap = {
+      problem: `Problem-Key Drill (${problemKeys.slice(0, 5).join(', ')})`,
+      t60: '1-Minute Timed Speed Test', t180: '3-Minute Timed Speed Test', t300: '5-Minute Timed Speed Test',
+      code: 'SQL & Python Developer Fluency', web: 'HTML / CSS / JavaScript',
+      ailit: 'AI & Digital Citizenship', prompt: WRITTEN_PROMPTS[Math.floor(Math.random() * WRITTEN_PROMPTS.length)],
+      falling: 'Falling Letters (type to pop orbs before the bottom line)',
+      jump: 'Keyboard Jump (type words to climb floors)', custom: 'Custom Practice Text'
+    };
+    document.getElementById('drillTitle').textContent = labelMap[mode] || 'Typing Drill';
+
+    if (mode === 'falling') { gCv.style.display = 'block'; startFallingGame(); return; }
+    if (mode === 'jump') { gCv.style.display = 'block'; startJumpGame(); return; }
+    if (mode === 'prompt') {
+      fw.style.display = 'block'; fwBar.style.display = 'flex'; fw.value = '';
+      activeMs = 0; runStartAt = 0; lastKeyAt = 0; idlePaused = false; lastSampleSec = 0; cleanStreak = 0;
+      pos = 0; errors = 0; totalTyped = 0; perKey = {};
+      document.getElementById('hudPace').textContent = 'Start typing to begin (pauses after 5s idle)';
+      fw.oninput = () => { markKeyActivity(); pos = fw.value.length; totalTyped = fw.value.length; updateHud(); };
+      updateHud();
+      fw.focus(); return;
+    }
+
+    if (tVp) tVp.style.display = 'block';
+    if (caret) caret.style.display = 'block';
+    tBox.style.display = 'block';
+    targetText = generateText();
+    pos = 0; errors = 0; totalTyped = 0; cleanStreak = 0;
+    activeMs = 0; runStartAt = 0; lastKeyAt = 0; idlePaused = false; lastSampleSec = 0;
+    perKey = {}; wpmSamples = []; wrongSet = new Set();
+    document.body.dataset.flow = 'off';
+    document.getElementById('hudPace').textContent = 'Start typing to begin (pauses after 5s idle)';
+    renderText(); updateHud();
+    document.getElementById('hiddenInput').focus();
+  }
+
+  const MODE_LABEL = {
+    problem: 'Problem-Key Accuracy Drill',
+    t60: '1-Minute Timed Speed Test',
+    t180: '3-Minute Timed Speed Test',
+    t300: '5-Minute Timed Speed Test',
+    code: 'SQL & Python Developer Fluency',
+    web: 'HTML / CSS / JavaScript Fluency',
+    ailit: 'AI & Digital Citizenship',
+    prompt: 'Written Response Fluency',
+    falling: 'Falling Letters Reflex Challenge',
+    jump: 'Keyboard Jump Accuracy Challenge',
+    custom: 'Custom Practice Assessment'
+  };
+
+  function makeCertSerial(wpm, acc, elapsed) {
+    const d = new Date();
+    const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+    const code = Math.abs((wpm * 37 + acc * 19 + elapsed * 13 + d.getHours() * 7 + d.getMinutes() * 3) % 9000) + 1000;
+    return `CERT ID: KF-${ymd}-${code}`;
+  }
+
+  function renderCertificateView({ wpm, acc, elapsed, modeKey, samples, badKeys, isPreview = false, dateText = '', serialText = '', awardText = '', titleText = '', modeLabelOverride = '', subText = '', statusNoteHtml = '' }) {
+    document.getElementById('rWpm').textContent = wpm;
+    document.getElementById('rAcc').textContent = acc + '%';
+    document.getElementById('rTime').textContent = fmtT(elapsed);
+    if (titleText) document.getElementById('resTitle').textContent = titleText;
+
+    const bw = Number(document.getElementById('benchWpm')?.value) || 40;
+    const ba = Number(document.getElementById('benchAcc')?.value) || 96;
+    const passedBench = wpm >= bw && acc >= ba;
+
+    const savedName = localStorage.getItem('keyflow_studio_cert_name');
+    const nameEl = document.getElementById('certName');
+    if (nameEl && savedName) nameEl.textContent = savedName;
+
+    const awardEl = document.getElementById('certAward');
+    if (awardEl) {
+      awardEl.textContent = awardText || (passedBench
+        ? (acc >= 98 ? 'Awarded With Highest Distinction' : 'Awarded With Benchmark Distinction')
+        : 'Touch-Typing Proficiency & Progress');
+    }
+    const modeName = modeLabelOverride || MODE_LABEL[modeKey] || 'Typing Practice Assessment';
+    const modeEl = document.getElementById('certMode');
+    if (modeEl) modeEl.textContent = modeName;
+
+    const badgeEl = document.getElementById('certBenchBadge');
+    if (badgeEl) {
+      badgeEl.textContent = passedBench
+        ? `★ Benchmark Passed · Target ${bw} WPM / ${ba}% Accuracy`
+        : `Benchmark Target: ${bw} WPM · ${ba}% Accuracy`;
+      badgeEl.classList.toggle('passed', passedBench);
+    }
+
+    const dateEl = document.getElementById('certDate');
+    if (dateEl) {
+      dateEl.textContent = dateText || new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    }
+    const serialEl = document.getElementById('certSerial');
+    if (serialEl) serialEl.textContent = serialText ? `CERT ID: ${serialText}` : (isPreview ? 'CERT ID: PREVIEW-SAMPLE' : makeCertSerial(wpm, acc, elapsed));
+
+    const subEl = document.getElementById('resSub');
+    if (subEl) subEl.textContent = subText || (isPreview ? 'Preview mode (not saved) · Click recipient name to edit' : 'Click recipient name to customize before printing');
+
+    // Draw WPM sparkline
+    const cv = document.getElementById('spark'), cx = cv.getContext('2d');
+    cx.clearRect(0, 0, cv.width, cv.height);
+    const pts = (samples && samples.length > 1) ? samples : [Math.max(1, wpm - 3), wpm];
+    const maxW = Math.max(20, ...pts), minW = Math.max(0, Math.min(...pts) - 5);
+    cx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#38efdd';
+    cx.lineWidth = 3; cx.beginPath();
+    pts.forEach((v, i) => {
+      const x = 16 + (i / (pts.length - 1)) * (cv.width - 32);
+      const y = cv.height - 12 - ((v - minW) / Math.max(1, maxW - minW)) * (cv.height - 24);
+      if (i === 0) cx.moveTo(x, y); else cx.lineTo(x, y);
+    });
+    cx.stroke();
+
+    const keysHost = document.getElementById('resKeys');
+    if (keysHost) {
+      keysHost.innerHTML = statusNoteHtml || ((badKeys && badKeys.length)
+        ? '<span class="sub" style="margin-right:4px">Missed:</span>' + badKeys.map(([k, s]) => `<span class="pk-chip">${k.toUpperCase()} ×${s.errors}</span>`).join('')
+        : '<span class="badge-free">Clean run — zero missed letters!</span>');
+    }
+    document.getElementById('resModal').classList.add('open');
+  }
+
+  async function finishSession() {
+    clearInterval(tickId); tickId = null;
+    if (runStartAt) { activeMs += Math.max(0, Date.now() - runStartAt); runStartAt = 0; }
+    idlePaused = false;
+    const elapsed = Math.max(1, Math.round(getActiveElapsedMs() / 1000));
+    const wpm = Math.round((pos / 5) / (elapsed / 60));
+    const acc = totalTyped > 0 ? Math.max(0, Math.round(((totalTyped - errors) / totalTyped) * 100)) : 100;
+    const badKeys = Object.entries(perKey).filter(([, s]) => s.errors > 0).sort((a, b) => b[1].errors - a[1].errors).slice(0, 5);
+    renderCertificateView({ wpm, acc, elapsed, modeKey: mode, samples: wpmSamples, badKeys, isPreview: false });
+
+    // Save automatically in browser localStorage (100% private, zero server)
+    try {
+      const j = kfRecordSession({ typed: totalTyped, errors, seconds: elapsed, mode, per_key: perKey });
+      renderProblemStrip(j.problem_keys || []);
+      if (j.daily_goal) { dailyGoal = j.daily_goal; updateGoalHud(0); }
+      document.getElementById('resTitle').textContent = 'Session Complete — Saved Locally ✓';
+    } catch (e) {
+      document.getElementById('resTitle').textContent = 'Session Complete';
+    }
+  }
+
+  function renderProblemStrip(list) {
+    const host = document.getElementById('hudProb');
+    if (!host) return;
+    document.querySelectorAll('.key.has-heat-high,.key.has-heat-mid,.key.prob-hover').forEach(el => el.classList.remove('has-heat-high', 'has-heat-mid', 'prob-hover'));
+    if (!list.length) {
+      host.innerHTML = '<span class="sub">No problem keys yet — keep practicing!</span>';
+      return;
+    }
+    problemKeys = list.map(k => k.key);
+    const maxRate = Math.max(10, ...list.slice(0, 6).map(k => Number(k.error_rate_pct) || 0));
+    list.slice(0, 6).forEach(k => {
+      const rate = Number(k.error_rate_pct) || 0;
+      const keyEl = keyEls[String(k.key).toLowerCase()];
+      if (keyEl && rate >= 6) keyEl.classList.add(rate >= 10 ? 'has-heat-high' : 'has-heat-mid');
+    });
+    host.innerHTML = list.slice(0, 6).map(k => {
+      const rate = Number(k.error_rate_pct) || 0;
+      const cls = rate >= 10 ? '' : rate >= 6 ? ' warn' : ' ok';
+      const scale = Math.max(0.12, Math.min(1, rate / maxRate)).toFixed(3);
+      return `<button type="button" class="pk-card${cls}" data-pk="${String(k.key).toLowerCase()}" title="Click to drill Problem Keys (${k.key}: ${rate}% error rate)" onclick="document.getElementById('btnDrillProblem').click()">`
+        + `<span class="pk-key">${k.key}</span>`
+        + `<span class="pk-meta"><span class="pk-top"><span class="pk-rate">${rate}%</span><span class="pk-lbl">err</span></span>`
+        + `<span class="pk-bar"><i style="transform:scaleX(${scale})"></i></span></span>`
+        + `</button>`;
+    }).join('');
+    host.querySelectorAll('.pk-card').forEach(card => {
+      const kId = card.dataset.pk;
+      card.addEventListener('mouseenter', () => keyEls[kId]?.classList.add('prob-hover'));
+      card.addEventListener('mouseleave', () => keyEls[kId]?.classList.remove('prob-hover'));
+    });
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.getElementById('analyticsModal').classList.contains('open')) {
+      document.getElementById('analyticsModal').classList.remove('open');
+      return;
+    }
+    if (document.getElementById('customModal').classList.contains('open') || document.getElementById('resModal').classList.contains('open') || document.getElementById('analyticsModal').classList.contains('open')) return;
+    if (e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT' && e.target.id !== 'hiddenInput') return;
+    if (mode === 'prompt') return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Shift' || e.key === 'CapsLock') return;
+    if (e.key === 'Escape') { resetDrill(); return; }
+
+    if (mode === 'falling') {
+      if (e.key.length !== 1) return;
+      e.preventDefault();
+      markKeyActivity();
+      const ch = e.key.toLowerCase(); totalTyped++;
+      perKey[ch] = perKey[ch] || { typed: 0, errors: 0 }; perKey[ch].typed++;
+      const idx = fallingItems.findIndex(it => it.ch === ch);
+      if (idx >= 0) {
+        const hit = fallingItems[idx];
+        const col = getComputedStyle(document.documentElement).getPropertyValue(`--f-${hit.f}`).trim() || '#38efdd';
+        spawnBurst(hit.x, hit.y, col, 14);
+        flashKeyPress(ch, 'ok');
+        fallingItems.splice(idx, 1); playKeySound(false); pos++; cleanStreak++; gameScore += 10 * gameLevel;
+        if (pos % 10 === 0) gameLevel++;
+      } else { errors++; cleanStreak = 0; perKey[ch].errors++; playKeySound(true); flashKeyPress(ch, 'err'); }
+      updateHud(); return;
+    }
+
+    if (mode === 'jump') {
+      if (e.key.length !== 1) return;
+      e.preventDefault();
+      markKeyActivity();
+      const exp = jumpWord[jumpTyped.length];
+      if (!exp) return;
+      totalTyped++; const kl = exp.toLowerCase();
+      perKey[kl] = perKey[kl] || { typed: 0, errors: 0 }; perKey[kl].typed++;
+      if (e.key.toLowerCase() === kl) {
+        flashKeyPress(e.key.toLowerCase(), 'ok');
+        playKeySound(false); jumpTyped += e.key; pos++; cleanStreak++;
+        if (jumpTyped.length >= jumpWord.length) {
+          const py = 166 - (jumpFloor % 5) * 34;
+          const px = 264 + ((jumpFloor % 5) % 2 === 0 ? 120 : 420);
+          spawnBurst(px, py, '#38efdd', 16);
+          jumpFloor++; jumpWord = jumpWords[Math.floor(Math.random() * jumpWords.length)]; jumpTyped = '';
+        }
+      } else { errors++; cleanStreak = 0; perKey[kl].errors++; playKeySound(true); flashKeyPress(e.key.toLowerCase(), 'err'); }
+      window._drawJump && window._drawJump(); updateHud(); return;
+    }
+    if (e.key === 'Backspace') {
+      e.preventDefault();
+      if (pos > 0 && !document.getElementById('chkStrict').checked) { markKeyActivity(); pos--; wrongSet.delete(pos); renderText(); updateHud(); }
+      return;
+    }
+    const pressed = e.key === 'Enter' ? '\n' : e.key;
+    if (pressed.length !== 1) return;
+    e.preventDefault();
+    if (!targetText[pos]) return;
+
+    markKeyActivity();
+
+    const expected = targetText[pos];
+    const kLow = expected.toLowerCase();
+    if (kLow >= 'a' && kLow <= 'z') {
+      perKey[kLow] = perKey[kLow] || { typed: 0, errors: 0 };
+      perKey[kLow].typed++;
+    }
+    totalTyped++;
+    if (pressed === expected) {
+      playKeySound(false);
+      flashKeyPress(pressed === ' ' ? 'Space' : pressed === '\n' ? 'Enter' : pressed.toLowerCase(), 'ok');
+      cleanStreak++;
+      pos++;
+    } else {
+      playKeySound(true);
+      errors++;
+      cleanStreak = 0;
+      if (kLow >= 'a' && kLow <= 'z') perKey[kLow].errors++;
+      const kEl = keyEls[pressed === ' ' ? 'Space' : pressed.toLowerCase()];
+      if (kEl) { kEl.classList.add('wrong', 'pressed'); setTimeout(() => kEl.classList.remove('wrong', 'pressed'), 180); }
+      if (!document.getElementById('chkStrict').checked) { wrongSet.add(pos); pos++; }
+    }
+    renderText(); updateHud();
+    if (pos >= targetText.length) finishSession();
+  });
+
+  /* ───── Typing Analytics Modal Renderer ───── */
+  let _lastAnalyticsPayload = null;
+  let _trendPoints = [];
+
+  function heatColor(accPct) {
+    if (accPct >= 98) return 'linear-gradient(180deg,rgba(74,222,128,.34),rgba(22,163,74,.24))';
+    if (accPct >= 95.5) return 'linear-gradient(180deg,rgba(56,239,221,.28),rgba(20,184,166,.2))';
+    if (accPct >= 92.5) return 'linear-gradient(180deg,rgba(250,204,21,.34),rgba(202,138,4,.22))';
+    return 'linear-gradient(180deg,rgba(251,113,133,.46),rgba(225,29,72,.32))';
+  }
+
+  function drawAnalyticsTrend(hist, targetWpm) {
+    const cv = document.getElementById('anTrendCanvas');
+    if (!cv) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cssW = cv.clientWidth || 920;
+    const cssH = 190;
+    cv.width = Math.round(cssW * dpr);
+    cv.height = Math.round(cssH * dpr);
+    const cx = cv.getContext('2d');
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx.clearRect(0, 0, cssW, cssH);
+
+    const padL = 40, padR = 42, padT = 16, padB = 26;
+    const plotW = cssW - padL - padR, plotH = cssH - padT - padB;
+    const cs = getComputedStyle(document.documentElement);
+    const colWpm = cs.getPropertyValue('--accent').trim() || '#38efdd';
+    const colAcc = cs.getPropertyValue('--good').trim() || '#4ade80';
+    const colGold = cs.getPropertyValue('--gold').trim() || '#facc15';
+    const colMuted = cs.getPropertyValue('--muted').trim() || '#94a3b8';
+
+    if (!hist || hist.length < 2) {
+      cx.fillStyle = colMuted; cx.font = '600 13px -apple-system,sans-serif'; cx.textAlign = 'center';
+      cx.fillText('Complete at least 2 sessions (≥10s) to plot your progression trend.', cssW / 2, cssH / 2);
+      _trendPoints = [];
+      return;
+    }
+
+    const maxWpm = Math.max(targetWpm + 10, 60, ...hist.map(h => h.wpm)) * 1.06;
+    const minWpm = Math.max(0, Math.min(...hist.map(h => h.wpm)) - 8);
+    const minAcc = Math.max(70, Math.min(...hist.map(h => h.accuracy)) - 3);
+    const maxAcc = 100;
+
+    // Subtle grid + left/right axis ticks
+    cx.strokeStyle = 'rgba(148,163,184,.14)'; cx.lineWidth = 1;
+    cx.font = '600 10px "SF Mono",ui-monospace,monospace';
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + (i / 4) * plotH;
+      cx.beginPath(); cx.moveTo(padL, y); cx.lineTo(cssW - padR, y); cx.stroke();
+      const wTick = Math.round(maxWpm - (i / 4) * (maxWpm - minWpm));
+      const aTick = Math.round(maxAcc - (i / 4) * (maxAcc - minAcc));
+      cx.fillStyle = colMuted; cx.textAlign = 'right'; cx.fillText(String(wTick), padL - 6, y + 3);
+      cx.textAlign = 'left'; cx.fillText(aTick + '%', cssW - padR + 6, y + 3);
+    }
+
+    // Target WPM dashed line
+    const ty = padT + (1 - (targetWpm - minWpm) / Math.max(1, maxWpm - minWpm)) * plotH;
+    if (ty >= padT && ty <= padT + plotH) {
+      cx.save(); cx.strokeStyle = colGold; cx.setLineDash([5, 5]); cx.globalAlpha = 0.72;
+      cx.beginPath(); cx.moveTo(padL, ty); cx.lineTo(cssW - padR, ty); cx.stroke(); cx.restore();
+    }
+
+    const pts = hist.map((h, i) => ({
+      x: padL + (i / (hist.length - 1)) * plotW,
+      yw: padT + (1 - (h.wpm - minWpm) / Math.max(1, maxWpm - minWpm)) * plotH,
+      ya: padT + (1 - (h.accuracy - minAcc) / Math.max(1, maxAcc - minAcc)) * plotH,
+      h
+    }));
+    _trendPoints = pts;
+
+    // Area under WPM line
+    const grad = cx.createLinearGradient(0, padT, 0, padT + plotH);
+    grad.addColorStop(0, 'rgba(56,239,221,.22)'); grad.addColorStop(1, 'rgba(56,239,221,0)');
+    cx.beginPath(); cx.moveTo(pts[0].x, padT + plotH);
+    pts.forEach(p => cx.lineTo(p.x, p.yw));
+    cx.lineTo(pts[pts.length - 1].x, padT + plotH); cx.closePath();
+    cx.fillStyle = grad; cx.fill();
+
+    // Accuracy line
+    cx.strokeStyle = colAcc; cx.lineWidth = 2; cx.globalAlpha = 0.85; cx.beginPath();
+    pts.forEach((p, i) => i === 0 ? cx.moveTo(p.x, p.ya) : cx.lineTo(p.x, p.ya));
+    cx.stroke(); cx.globalAlpha = 1;
+
+    // WPM line + points
+    cx.strokeStyle = colWpm; cx.lineWidth = 2.6; cx.beginPath();
+    pts.forEach((p, i) => i === 0 ? cx.moveTo(p.x, p.yw) : cx.lineTo(p.x, p.yw));
+    cx.stroke();
+    pts.forEach(p => {
+      cx.fillStyle = colWpm; cx.beginPath(); cx.arc(p.x, p.yw, 3, 0, Math.PI * 2); cx.fill();
+    });
+
+    // Date labels (first / middle / last)
+    cx.fillStyle = colMuted; cx.font = '600 10px -apple-system,sans-serif'; cx.textAlign = 'center';
+    [0, Math.floor((pts.length - 1) / 2), pts.length - 1].forEach(idx => {
+      if (pts[idx] && pts[idx].h.date) cx.fillText(pts[idx].h.date, pts[idx].x, cssH - 8);
+    });
+  }
+
+  function renderAnalytics(d) {
+    _lastAnalyticsPayload = d;
+    const s = d.summary || {};
+    const t = d.trends || {};
+    const an = d.analytics || {};
+    const rec = an.records || {};
+    const bw = Number(document.getElementById('benchWpm')?.value) || 40;
+
+    const deltaStr = v => v == null ? '—' : `${v >= 0 ? '+' : ''}${v}`;
+    document.getElementById('anMeta').textContent = `${s.tests_completed || 0} sessions logged · ${s.lessons_count || 0} lessons · Source: ${d.source || 'local'}`;
+    document.getElementById('anKpis').innerHTML = [
+      ['Avg WPM', s.avg_wpm ?? '0', `Trend: ${deltaStr(t.wpm_delta)} WPM`, 'var(--accent)'],
+      ['Best WPM', rec.best_wpm ?? '0', `Last 10 avg: ${rec.avg_last10_wpm ?? '0'}`, 'var(--good)'],
+      ['Accuracy', `${s.avg_accuracy_pct ?? 0}%`, `Best: ${rec.best_accuracy_pct ?? 0}%`, 'var(--good)'],
+      ['Total Practice', s.practice_time || '0:00:00', `${s.stars || 0} stars earned`, 'var(--gold)'],
+      ['Consistency', `${s.active_days || 0} days`, `Streak: ${s.streak_days || 0} day${(s.streak_days || 0) === 1 ? '' : 's'}`, 'var(--accent2)'],
+    ].map(([l, v, sub, col]) => `<div class="an-kpi"><div class="k-lbl">${l}</div><div class="k-val" style="color:${col}">${v}</div><div class="k-sub">${sub}</div></div>`).join('');
+
+    const diag = d.diagnosis || {};
+    document.getElementById('anDiagTitle').textContent = diag.label || 'Practice Diagnosis';
+    document.getElementById('anDiagSummary').textContent = diag.summary || '';
+
+    // Top 3 All-Time Personal Records (each printable as a formal certificate)
+    const topRecs = an.top_records || [];
+    const recHost = document.getElementById('anTopRecords');
+    if (recHost) {
+      const medal = { 1: '🥇 #1 Record', 2: '🥈 #2 Record', 3: '🥉 #3 Record' };
+      const prettyMode = mt => {
+        const raw = String(mt || 'timed');
+        if (raw === 'timed') return 'Timed Speed Test';
+        if (raw.startsWith('studio:')) return MODE_LABEL[raw.slice(7)] || raw.replace('studio:', 'Studio: ');
+        return raw;
+      };
+      const fmtIsoLong = iso => {
+        if (!iso) return 'Recorded Session';
+        const parts = iso.split('-').map(Number);
+        if (parts.length !== 3) return iso;
+        return new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+      };
+      recHost.innerHTML = topRecs.length ? topRecs.map((rec, i) => `
+        <div class="an-rec-card r${rec.rank}">
+          <div class="an-rec-top">
+            <span class="an-rec-rank">${medal[rec.rank] || ('#' + rec.rank)}</span>
+            <span class="an-rec-date">${rec.date || '—'}</span>
+          </div>
+          <div class="an-rec-score">
+            <span class="an-rec-wpm">${rec.wpm}<small>WPM</small></span>
+            <span class="an-rec-acc">${rec.accuracy}% Acc</span>
+          </div>
+          <div class="an-rec-meta">${prettyMode(rec.type)} · ${fmtT(rec.seconds)} · ${rec.typed || 0} chars (${rec.errors || 0} err)</div>
+          <div class="an-rec-meta" style="opacity:.75;">${rec.serial || ''}</div>
+          <button type="button" class="an-rec-btn" data-rec-idx="${i}">🖨 Print Record Certificate</button>
+        </div>
+      `).join('') : '<span class="sub">Complete a session (≥10s) to start logging personal records.</span>';
+
+      recHost.querySelectorAll('.an-rec-btn').forEach(btn => {
+        btn.onclick = () => {
+          const rec = topRecs[Number(btn.dataset.recIdx)];
+          if (!rec) return;
+          document.getElementById('analyticsModal').classList.remove('open');
+          const modeLabel = `${prettyMode(rec.type)} (#${rec.rank} Personal Record)`;
+          const hist = (an.wpm_history || []).map(x => x.wpm);
+          renderCertificateView({
+            wpm: rec.wpm,
+            acc: rec.accuracy,
+            elapsed: rec.seconds,
+            modeKey: String(rec.type || 'timed').replace('studio:', ''),
+            modeLabelOverride: modeLabel,
+            samples: hist.length > 1 ? hist : [Math.max(10, rec.wpm - 4), rec.wpm],
+            badKeys: [],
+            isPreview: false,
+            dateText: fmtIsoLong(rec.date),
+            serialText: rec.serial,
+            awardText: `#${rec.rank} All-Time Personal Record`,
+            titleText: `Personal Record #${rec.rank} — Official Certificate`,
+            subText: 'Verified historical record · Click recipient name to edit, then Print / Save PDF',
+            statusNoteHtml: `<span class="sub">${rec.typed || 0} chars · ${rec.errors || 0} error${(rec.errors || 0) === 1 ? '' : 's'} recorded</span>`
+          });
+        };
+      });
+    }
+
+    drawAnalyticsTrend(an.wpm_history || [], bw);
+
+    // 26-Key Heatmap
+    const byKey = {};
+    (an.letter_matrix || []).forEach(x => { byKey[x.key] = x; });
+    const kRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+    const mapEl = document.getElementById('anKeyMap');
+    mapEl.innerHTML = kRows.map(row => `<div class="an-kbd-row">${row.split('').map(k => {
+      const info = byKey[k] || { key: k, accuracy_pct: 100, error_rate_pct: 0, typed: 0, errors: 0, finger: '—' };
+      return `<div class="an-kcell" data-k="${k}" style="background:${heatColor(info.accuracy_pct)}">${k}<small>${info.accuracy_pct}%</small></div>`;
+    }).join('')}</div>`).join('');
+    mapEl.querySelectorAll('.an-kcell').forEach(cell => {
+      cell.addEventListener('mouseenter', () => {
+        const info = byKey[cell.dataset.k];
+        if (!info) return;
+        document.getElementById('anKeyReadout').innerHTML = `<strong>${info.key}</strong> (${info.finger}) · Accuracy: <strong>${info.accuracy_pct}%</strong> · Errors: <strong>${info.errors}</strong> / ${info.typed} hits (${info.error_rate_pct}% err rate)`;
+      });
+    });
+
+    // Hand balance + Finger breakdown
+    const hb = an.hand_balance || {};
+    const tot = Math.max(1, (hb.left_typed || 0) + (hb.right_typed || 0));
+    const lPct = Math.round(((hb.left_typed || 0) / tot) * 100);
+    document.getElementById('anHandL').style.width = lPct + '%';
+    document.getElementById('anHandR').style.width = (100 - lPct) + '%';
+    document.getElementById('anHandLbl').textContent = `Left ${hb.left_accuracy_pct ?? 100}% (${hb.left_errors || 0} err) · Right ${hb.right_accuracy_pct ?? 100}% (${hb.right_errors || 0} err)`;
+
+    const fColors = { lp: 'var(--f-lp)', lr: 'var(--f-lr)', lm: 'var(--f-lm)', li: 'var(--f-li)', ri: 'var(--f-ri)', rm: 'var(--f-rm)', rr: 'var(--f-rr)', rp: 'var(--f-rp)' };
+    document.getElementById('anFingers').innerHTML = (an.finger_breakdown || []).map(f => {
+      const pct = Math.max(0, Math.min(100, Number(f.accuracy_pct) || 0));
+      const barW = Math.max(10, Math.min(100, ((pct - 88) / 12) * 100));
+      return `<div class="an-frow"><span style="font-weight:700;">${f.name}</span><div class="an-ftrack"><div class="an-fbar" style="width:${barW.toFixed(1)}%;background:${fColors[f.id] || 'var(--accent)'}"></div></div><span style="text-align:right;font-variant-numeric:tabular-nums;font-weight:800;color:${pct < 95.5 ? 'var(--bad)' : 'var(--text)'}">${pct.toFixed(1)}%</span></div>`;
+    }).join('');
+
+    // 13-week Consistency Heatmap
+    const days = an.activity_heatmap || [];
+    const cols = [];
+    for (let i = 0; i < days.length; i += 7) cols.push(days.slice(i, i + 7));
+    document.getElementById('anStreakLbl').textContent = `${days.filter(x => x.active).length} active days in last 91d`;
+    const calEl = document.getElementById('anCalHeat');
+    calEl.innerHTML = cols.map(col => `<div class="an-cal-col">${col.map(day => {
+      const cls = day.seconds >= 600 ? 'a2' : day.active ? 'a1' : '';
+      return `<div class="an-day ${cls}" data-d="${day.date}" data-s="${day.seconds}" data-a="${day.active ? 1 : 0}"></div>`;
+    }).join('')}</div>`).join('');
+    calEl.querySelectorAll('.an-day').forEach(sq => {
+      sq.addEventListener('mouseenter', () => {
+        const secs = Number(sq.dataset.s) || 0;
+        const msg = sq.dataset.a === '1'
+          ? (secs > 0 ? `${sq.dataset.d}: ${fmtT(secs)} logged in Keyflow Studio` : `${sq.dataset.d}: Active practice day`)
+          : `${sq.dataset.d}: No recorded practice`;
+        document.getElementById('anCalTip').textContent = msg;
+      });
+    });
+
+    // Recent sessions table
+    const recent = d.recent_tests || [];
+    document.getElementById('anSessCount').textContent = `Showing ${recent.length} latest`;
+    document.getElementById('anRecentBody').innerHTML = recent.map(r => {
+      const m = String(r.type || 'timed').replace('studio:', 'Studio: ');
+      const ac = Number(r.accuracy) || 0;
+      return `<tr><td>${r.date || '—'}</td><td>${m}</td><td>${fmtT(r.seconds || 0)}</td><td style="font-weight:800;color:var(--accent)">${r.wpm}</td><td style="font-weight:800;color:${ac >= 96 ? 'var(--good)' : ac >= 92 ? 'var(--gold)' : 'var(--bad)'}">${ac}%</td></tr>`;
+    }).join('');
+  }
+
+  function openAnalytics() {
+    document.getElementById('analyticsModal').classList.add('open');
+    renderAnalytics(kfBuildPayload(kfLoadRaw()));
+  }
+
+  // Interactive tooltip on WPM trend chart
+  const anCv = document.getElementById('anTrendCanvas');
+  const anTip = document.getElementById('anTrendTip');
+  anCv.addEventListener('mousemove', e => {
+    if (!_trendPoints.length) return;
+    const rect = anCv.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    let best = _trendPoints[0], bd = Infinity;
+    for (const p of _trendPoints) {
+      const d = Math.abs(p.x - mx);
+      if (d < bd) { bd = d; best = p; }
+    }
+    anTip.style.display = 'block';
+    anTip.innerHTML = `<strong>${best.h.date || 'Session'}</strong> · ${String(best.h.type).replace('studio:', '')}<br>WPM: <b style="color:var(--accent)">${best.h.wpm}</b> · Acc: <b style="color:var(--good)">${best.h.accuracy}%</b> · ${fmtT(best.h.seconds)}`;
+    const tx = Math.min(rect.width - 190, Math.max(8, best.x - 75));
+    anTip.style.left = tx + 'px';
+    anTip.style.top = Math.max(4, best.yw - 48) + 'px';
+  });
+  anCv.addEventListener('mouseleave', () => { anTip.style.display = 'none'; });
+
+  document.getElementById('btnAnalytics').onclick = openAnalytics;
+  document.getElementById('btnAnClose').onclick = () => document.getElementById('analyticsModal').classList.remove('open');
+  document.getElementById('btnAnRefresh').onclick = openAnalytics;
+  document.getElementById('btnAnDrill').onclick = () => {
+    document.getElementById('analyticsModal').classList.remove('open');
+    document.getElementById('btnDrillProblem').click();
+  };
+  document.getElementById('btnAnExport').onclick = () => {
+    if (!_lastAnalyticsPayload) return;
+    const blob = new Blob([JSON.stringify(kfLoadRaw(), null, 2)], { type: 'application/json' });
+    const u = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = u; a.download = 'keyflow-studio-history.json'; a.click();
+    URL.revokeObjectURL(u);
+  };
+
+  /* UI Bindings */
+  document.getElementById('arena').onclick = () => { document.getElementById('hiddenInput').focus(); document.getElementById('arena').classList.add('focused'); };
+  document.querySelectorAll('.mode-btn').forEach(b => b.onclick = () => {
+    if (b.dataset.mode === 'custom') { document.getElementById('customModal').classList.add('open'); return; }
+    document.querySelectorAll('.mode-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); mode = b.dataset.mode; resetDrill();
+  });
+  document.getElementById('btnDrillProblem').onclick = () => {
+    document.querySelectorAll('.mode-btn').forEach(x => x.classList.toggle('active', x.dataset.mode === 'problem'));
+    mode = 'problem';
+    resetDrill();
+    document.getElementById('arena').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+  document.getElementById('btnFinishFree').onclick = () => finishSession();
+  document.getElementById('btnCertPreview').onclick = () => {
+    const bw = Number(document.getElementById('benchWpm')?.value) || 40;
+    const ba = Number(document.getElementById('benchAcc')?.value) || 96;
+    const curElapsed = hasStarted() ? Math.max(1, Math.round(getActiveElapsedMs() / 1000)) : 60;
+    const previewWpm = hasStarted() ? Math.round((pos / 5) / (curElapsed / 60)) : Math.max(bw, 48);
+    const previewAcc = totalTyped > 0 ? Math.max(0, Math.round(((totalTyped - errors) / totalTyped) * 100)) : Math.max(ba, 98);
+    document.getElementById('resTitle').textContent = 'Certificate Preview';
+    renderCertificateView({
+      wpm: previewWpm,
+      acc: previewAcc,
+      elapsed: curElapsed,
+      modeKey: mode,
+      samples: wpmSamples.length > 1 ? wpmSamples : [Math.max(20, previewWpm - 8), previewWpm - 4, previewWpm - 1, previewWpm + 2, previewWpm],
+      badKeys: [],
+      isPreview: true
+    });
+  };
+  const certNameEl = document.getElementById('certName');
+  certNameEl.addEventListener('input', () => {
+    const clean = certNameEl.textContent.trim();
+    if (clean) localStorage.setItem('keyflow_studio_cert_name', clean);
+  });
+  certNameEl.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Enter') { e.preventDefault(); certNameEl.blur(); }
+  });
+  document.getElementById('btnExport').onclick = () => {
+    const blob = new Blob([JSON.stringify(kfLoadRaw(), null, 2)], { type: 'application/json' });
+    const u = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = u; a.download = 'keyflow-studio-history.json'; a.click();
+    URL.revokeObjectURL(u);
+  };
+  document.getElementById('btnRestart').onclick = resetDrill;
+  document.getElementById('btnCustomCancel').onclick = () => document.getElementById('customModal').classList.remove('open');
+  document.getElementById('btnCustomStart').onclick = () => {
+    customText = document.getElementById('customArea').value;
+    document.getElementById('customModal').classList.remove('open');
+    document.querySelectorAll('.mode-btn').forEach(x => x.classList.toggle('active', x.dataset.mode === 'custom'));
+    mode = 'custom'; resetDrill();
+  };
+  document.getElementById('btnHands').onclick = e => {
+    const hw = document.getElementById('handsWrap');
+    const on = hw.classList.toggle('hidden');
+    e.target.classList.toggle('active', !on);
+  };
+  document.getElementById('btnFullscreen').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  };
+  document.getElementById('btnPrint').onclick = () => window.print();
+  document.getElementById('btnResClose').onclick = () => document.getElementById('resModal').classList.remove('open');
+  document.getElementById('btnResNext').onclick = () => { document.getElementById('resModal').classList.remove('open'); resetDrill(); };
+  document.getElementById('themeSel').onchange = e => {
+    document.documentElement.dataset.theme = e.target.value;
+    localStorage.setItem('keyflow_studio_theme', e.target.value);
+    drawHandsOverlay(_lastTargets, true);
+  };
+  document.getElementById('soundSel').onchange = e => localStorage.setItem('keyflow_studio_sound', e.target.value);
+
+  // Restore saved preferences
+  const savedTheme = localStorage.getItem('keyflow_studio_theme');
+  if (savedTheme) { document.documentElement.dataset.theme = savedTheme; document.getElementById('themeSel').value = savedTheme; }
+  const savedSound = localStorage.getItem('keyflow_studio_sound');
+  if (savedSound) document.getElementById('soundSel').value = savedSound;
+
+  // Save editable daily goal (default 15m) in browser localStorage
+  const goalInput = document.getElementById('goalInput');
+  goalInput.onchange = async () => {
+    const mins = Math.max(1, Math.min(180, Math.round(Number(goalInput.value) || 15)));
+    goalInput.value = mins;
+    dailyGoal.minutes = mins;
+    updateGoalHud(getActiveElapsedMs() / 1000);
+    const raw = kfLoadRaw();
+    raw.daily_goal_minutes = mins;
+    kfSaveRaw(raw);
+    dailyGoal = kfBuildPayload(raw).daily_goal;
+    updateGoalHud(0);
+  };
+  goalInput.onkeydown = e => e.stopPropagation();
+
+  // Sample Data, Import JSON, Clear Local Data bindings
+  document.getElementById('btnAnSample').onclick = () => {
+    const p = kfLoadSampleData();
+    renderProblemStrip(p.problem_keys || []);
+    dailyGoal = p.daily_goal;
+    goalInput.value = dailyGoal.minutes || 15;
+    renderAnalytics(p);
+  };
+  document.getElementById('btnAnClear').onclick = () => {
+    if (!confirm('Clear all local Keyflow Studio typing history from this browser?')) return;
+    localStorage.removeItem(KF_STORE_KEY);
+    const p = kfBuildPayload(kfEmptyRaw());
+    problemKeys = ['Q', 'Z', 'X', 'C', 'V'];
+    renderProblemStrip([]);
+    dailyGoal = p.daily_goal;
+    goalInput.value = 15;
+    renderAnalytics(p);
+    updateGoalHud(0);
+  };
+  document.getElementById('anImportFile').onchange = e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '{}'));
+        const raw = parsed.version ? { ...kfEmptyRaw(), ...parsed } : kfEmptyRaw();
+        kfSaveRaw(raw);
+        const p = kfBuildPayload(raw);
+        renderProblemStrip(p.problem_keys || []);
+        dailyGoal = p.daily_goal;
+        goalInput.value = dailyGoal.minutes || 15;
+        renderAnalytics(p);
+      } catch (err) {
+        alert('Invalid Keyflow Studio JSON file.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+  document.getElementById('btnTopReset').onclick = e => { e.preventDefault(); openAnalytics(); };
+
+  // Hydrate stats, problem keys & daily goal from browser localStorage
+  const initPayload = kfBuildPayload(kfLoadRaw());
+  if (initPayload.problem_keys && initPayload.problem_keys.length) renderProblemStrip(initPayload.problem_keys);
+  else renderProblemStrip([]);
+  if (initPayload.daily_goal) {
+    dailyGoal = initPayload.daily_goal;
+    goalInput.value = dailyGoal.minutes || 15;
+  }
+  resetDrill();
+  if (new URLSearchParams(window.location.search).get('view') === 'analytics') openAnalytics();
+})();
+</script>
+</body>
+</html>
