@@ -9,6 +9,32 @@ A **free, open-source, zero-account, ad-free** touch-typing trainer, analytics w
 
 ![Keyflow Studio Preview](assets/preview.jpg)
 
+## Quick Start
+
+### Option 1 — Use it immediately (zero setup)
+Open **[https://bclarkcodes.github.io/keyflow-studio/](https://bclarkcodes.github.io/keyflow-studio/)** in any modern browser and start typing.
+
+### Option 2 — Run locally (10 seconds)
+```bash
+git clone https://github.com/BclarkCodes/keyflow-studio.git
+cd keyflow-studio
+```
+Then open `index.html` directly in Chrome, Firefox, Safari, or Edge — **no install, no build step, no server required**.
+
+*(Optional)* If you prefer a local URL so `localStorage` stays tied to `localhost`:
+```bash
+python3 -m http.server 8000
+```
+Open `http://localhost:8000`.
+
+### Option 3 — First-time tour
+1. Click the text area and start typing (timer starts automatically and pauses after 5 seconds idle).
+2. Click **`📊 Analytics`** → **`✦ Sample Data`** to preview heatmaps, finger breakdown, and trend charts right away (click **`🗑 Clear`** anytime to reset).
+3. Beat your best runs and click **`Print Record Certificate`** inside **`📊 Analytics`** to print or save a landscape PDF certificate.
+
+### Back up or move your stats
+Open **`📊 Analytics`** → **`⬇ Export`** to download your history JSON, and **`⬆ Import`** on any other browser or computer.
+
 ## Features
 
 - **Sculpted 3D Keyboard + Smooth Hand Guides:** Responsive ANSI keyboard with tactile press physics, subtle problem-key heat dots, hover spotlighting, and translucent light-gray anatomical SVG finger guides that smoothly glide to each target key.
@@ -26,20 +52,11 @@ A **free, open-source, zero-account, ad-free** touch-typing trainer, analytics w
 - **Full Data Ownership:** One-click JSON **Export**, **Import**, and **Clear** right inside Analytics.
 - **Accessibility & Performance:** Respects `prefers-reduced-motion: reduce`, GPU-friendly animations (`transform`, `opacity`), fits above the fold without scrolling on desktop screens.
 
-## Quick Start
-
-1. Open `index.html` directly in any modern browser (Chrome, Firefox, Safari, Edge) — no build step or server required.
-2. Optional local preview server:
-   ```bash
-   python3 -m http.server 8000
-   ```
-   Then visit `http://localhost:8000`.
-
 ## Free Hosting (GitHub Pages)
 
-1. Push this directory to a public GitHub repository.
+1. Click **Fork** on GitHub (or push this directory to your own public repo).
 2. Go to **Settings → Pages → Build and deployment → Deploy from a branch** → select `main` / `/ (root)`.
-3. Share your live link!
+3. Your own live copy deploys in ~30 seconds!
 
 ## Originality & License
 
