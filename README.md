@@ -4,6 +4,11 @@ A **free, open-source, zero-account, ad-free** touch-typing trainer, analytics w
 
 **Privacy first:** Everything runs 100% locally in your browser (`localStorage`). Zero servers, zero telemetry, zero ads, zero cookies, zero accounts, and zero external CDN assets.
 
+
+**Live Demo:** [https://bclarkcodes.github.io/keyflow-studio/](https://bclarkcodes.github.io/keyflow-studio/)
+
+![Keyflow Studio Preview](assets/preview.jpg)
+
 ## Features
 
 - **Sculpted 3D Keyboard + Smooth Hand Guides:** Responsive ANSI keyboard with tactile press physics, subtle problem-key heat dots, hover spotlighting, and translucent light-gray anatomical SVG finger guides that smoothly glide to each target key.
